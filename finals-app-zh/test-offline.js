@@ -110,5 +110,38 @@ eq('Settings', '设置');
 eq('Lobby Management', '大厅管理');
 eq('Appearance', '外观');
 
+console.log('[8] 无障碍标签 / 悬停提示');
+eq('Power Shift. Current map. Skyway Stadium. Until 23:04. 6:33 left.',
+   '平台争霸。当前地图 Skyway Stadium，持续至 23:04，剩余 6:33。');
+eq('Team Deathmatch. Current map. Monaco. Until 23:00. 2:33 left.',
+   '团队死斗。当前地图 Monaco，持续至 23:00，剩余 2:33。');
+eq('Running win rate across tracked matches, averaged over the last 10.',
+   '最近 10 场被追踪对局的滚动胜率。');
+eq('Kills per death, averaged over your last 10 matches.', '最近 10 场对局的场均击杀/死亡比。');
+eq('Combat score per match, averaged over your last 10.', '最近 10 场对局的场均战斗分。');
+eq('Your rank among tracked players with this weapon', '该武器在已追踪玩家中的排名');
+eq('Club tag DSG', '俱乐部标签 DSG');
+eq('Match type', '对局类型');
+eq('Descending. Switch to ascending', '降序，点击改为升序');
+eq('League: All leagues', '联赛：全部联赛');
+eq('SH1900, weapon. Total: Kills 308, Damage 99k, Per kill 323, Share of your kills 1%, ' +
+   'Share of your damage 1%. #1,377 of 3,480, Ahead of 60% of players.',
+   'SH1900（武器）。合计：击杀 308，伤害 99k，每次击杀 323，占你总击杀的 1%，' +
+   '占你总伤害的 1%。第 1,377 / 共 3,480 名，领先 60% 的玩家。');
+eq('Anti-Gravity Cube, weapon. Total: Kills 1, Damage 0, Per kill 0, Share of your kills 0%. ' +
+   '#541 of 877, Ahead of 0% of players.',
+   'Anti-Gravity Cube（武器）。合计：击杀 1，伤害 0，每次击杀 0，占你总击杀的 0%。' +
+   '第 541 / 共 877 名，领先 0% 的玩家。');
+eq('Team Deathmatch. Current map. Monaco. Changing soon. 1:13 left. ' +
+   'Map change imminent. Your next match may use the next map.',
+   '团队死斗。当前地图 Monaco，即将轮换，剩余 1:13。下一场可能已换图。');
+eq('Loading RS history…', '正在加载排名分历史…');
+eq('Heavy Hitters', '重装出击');
+eq('K/D above your average', 'K/D 高于你的平均');
+eq('Below your average', '低于你的平均');
+// 地图名、武器名在属性串里也必须原样保留
+eq('Point Break. Current map. Starlight Hollow. Until 23:00. 2:33 left.',
+   '破点。当前地图 Starlight Hollow，持续至 23:00，剩余 2:33。');
+
 console.log('\n%d 项通过，%d 项失败', pass, fail);
 process.exit(fail === 0 ? 0 : 1);

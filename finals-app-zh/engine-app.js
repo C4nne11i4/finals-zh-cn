@@ -198,7 +198,64 @@
     // ---- 俱乐部统计口径 ----
     [/^Stats cover (\d+) tracked of (\d+) members, with (\d+) named on public leaderboards$/,
       function (a, b, c) { return '统计覆盖 ' + b + ' 名成员中的 ' + a + ' 名追踪者，其中 ' + c + ' 名出现在公开排行榜'; }],
-    [/^#(\d[\d,]*) of ([\d,]+)$/, '#$1 / 共 $2']
+    [/^#(\d[\d,]*) of ([\d,]+)$/, '#$1 / 共 $2'],
+
+    // ---- 无障碍标签 / 鼠标悬停提示 ----
+    // 模式轮换卡："{模式}. Current map. {地图}. Until {时刻}. {倒计时} left."
+    // 即将轮换时改为 "Changing soon. … Map change imminent."
+    [/^(.+?)\. Current map\. (.+?)\. (Until (.+?)\.|Changing soon\.) (.+?) left\.(?: Map change imminent\. Your next match may use the next map\.)?$/,
+      function (mode, map, head, until, left) {
+        var zh = DICT[mode] || mode;
+        if (until) return zh + '。当前地图 ' + map + '，持续至 ' + until + '，剩余 ' + left + '。';
+        return zh + '。当前地图 ' + map + '，即将轮换，剩余 ' + left + '。下一场可能已换图。';
+      }],
+    [/^Running win rate across tracked matches, averaged over the last (\d+)\.$/,
+      '最近 $1 场被追踪对局的滚动胜率。'],
+    [/^Kills per death, averaged over your last (\d+) matches\.$/, '最近 $1 场对局的场均击杀/死亡比。'],
+    [/^(Support|Combat|Objective) score per match, averaged over your last (\d+)\.$/, function (kind, n) {
+      var zh = { Support: '支援', Combat: '战斗', Objective: '目标' }[kind];
+      return '最近 ' + n + ' 场对局的场均' + zh + '分。';
+    }],
+    [/^Your rank among tracked players with this weapon$/, '该武器在已追踪玩家中的排名'],
+    [/^Members on this season.s ranked leaderboard\. Some have no finals\.id stats\.$/,
+      '本赛季排位排行榜上的成员。其中部分成员在 finals.id 上没有数据。'],
+    [/^Club tag (.+)$/, '俱乐部标签 $1'],
+    [/^Results, newest first$/, '结果，最新在前'],
+    [/^Match type$/, '对局类型'],
+    [/^Descending\. Switch to ascending$/, '降序，点击改为升序'],
+    [/^Ascending\. Switch to descending$/, '升序，点击改为降序'],
+    [/^Descending$/, '降序'],
+    [/^Ascending$/, '升序'],
+    [/^Meta view$/, '环境视图'],
+    [/^Loading RS history…$/, '正在加载排名分历史…'],
+    [/^Queue$/, '队列'],
+    [/^Metric$/, '指标'],
+    [/^Personal key slots used$/, '个人钥匙槽位使用情况'],
+    [/^Organization application form$/, '组织申请表单'],
+    [/^League: (.+)$/, function (l) { return '联赛：' + (DICT[l] || l); }],
+    // 武器卡无障碍摘要：名称保留原文，其余全译
+    [/^(.+), weapon\. Total: Kills ([\d,.]+), Damage ([\d,.]+[kKmM]?), Per kill ([\d,.]+)(?:, Share of your kills (\d+%))?(?:, Share of your damage (\d+%))?\.(?: #([\d,]+) of ([\d,]+), Ahead of (\d+)% of players\.)?$/,
+      function (name, kills, dmg, per, sk, sd, rank, total, pct) {
+        var s = name + '（武器）。合计：击杀 ' + kills + '，伤害 ' + dmg + '，每次击杀 ' + per;
+        if (sk) s += '，占你总击杀的 ' + sk;
+        if (sd) s += '，占你总伤害的 ' + sd;
+        s += '。';
+        if (rank) s += '第 ' + rank + ' / 共 ' + total + ' 名，领先 ' + pct + '% 的玩家。';
+        return s;
+      }],
+    [/^Heavy Hitters$/, '重装出击'],
+    [/^The game sent no score for the matches of this session\.$/, '本场会话的对局未包含得分数据。'],
+    // 会话卡摘要里的量词与缩写
+    [/^(\d+) [Mm]atch(?:es)?$/, '$1 场对局'],
+    [/^Match$/, '场对局'],
+    [/^([\d,.]+[kKmM]?) Obj$/, '$1 目标分'],
+    [/^Obj$/, '目标分'],
+    [/^K\/D ([Aa]bove|[Bb]elow) your average$/, function (side) {
+      return 'K/D ' + (side.toLowerCase() === 'above' ? '高于' : '低于') + '你的平均';
+    }],
+    [/^([Aa]bove|[Bb]elow) your average$/, function (side) {
+      return (side.toLowerCase() === 'above' ? '高于' : '低于') + '你的平均';
+    }]
   ];
 
   /* ------------------------- 翻译核心 ------------------------- */
@@ -345,7 +402,9 @@
   /* --------- 整句替换：文本被内联标签（如 <b>）切断时，逐节点翻译会散架 --------- */
   var PHRASE_HTML = [
     [/sitting the server recorded/,
-      '一次<b>会话</b>是服务器记录的一段连续游玩。战斗、支援与目标是整段会话的合计。雷达图各轴为该对局相对顶尖水平的表现。']
+      '一次<b>会话</b>是服务器记录的一段连续游玩。战斗、支援与目标是整段会话的合计。雷达图各轴为该对局相对顶尖水平的表现。'],
+    [/Pick rates are counted within each class/,
+      '选取率按职业分别统计，而非面向全体玩家：重型武器的选取率，是它在全部重型武器选取中的占比，轻型与中型不计入。']
   ];
 
   function tryPhrase(el) {
@@ -485,6 +544,10 @@
         }
       } else if (m.type === 'characterData') {
         schedule(m.target);
+      } else if (m.type === 'attributes') {
+        // 倒计时、悬停提示等属性会被框架每秒重写，需重新翻译（译文再被覆盖也不会死循环：
+        // 中文串在词典与规则里都无匹配，translateAttrs 直接返回）
+        if (m.target && m.target.nodeType === 1) translateAttrs(m.target);
       }
     }
   });
@@ -500,7 +563,11 @@
     installCanvasHook();
     run();
     window.__FZ_OBS__ = observer;
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    observer.observe(document.body, {
+      childList: true, subtree: true, characterData: true,
+      attributes: true,
+      attributeFilter: ['aria-label', 'title', 'data-tip', 'data-tooltip', 'placeholder', 'alt']
+    });
     var titleObserver = new MutationObserver(translateTitle);
     if (document.head) titleObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
     // 调试入口

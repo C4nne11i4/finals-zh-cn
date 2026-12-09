@@ -3,8 +3,8 @@
 把 finals.id 桌面客户端的界面汉化为简体中文，**不修改官方原件**，官方更新后一条命令即可重新生成。
 
 - 官方客户端版本：v2.6.0（Tauri + Preact，WebView2 内核）
-- 词典规模：411 条精确词条 + 40 余条动态模板规则
-- 实测覆盖：客户端真实渲染文案 386 条中，281 条被翻译，其余 105 条为数字、玩家名、俱乐部标签、武器与地图名（按设计保留）
+- 词典规模：556 条精确词条 + 50 余条动态模板规则
+- 实测覆盖：10 个界面（9 个标签页 + 设置页）共 1000 条文案，935 条已译；剩余 65 条为外观道具与动作名称、地图名、品牌与技术署名（按设计保留）
 
 ---
 
@@ -19,6 +19,20 @@
 | ① 副本补丁 | `patch-app.py` | 复制官方 exe 为 `finals-companion.zhcn.exe`，把内嵌浏览器参数常量中的 `--autoplay-policy=no-user-gesture-required`（42 字节）**等长替换**为 `--remote-debugging-port=9222` + 空格填充。字节数不变，节表与体积不变，仅副本生效 |
 | ② 注入器 | `inject.py` + `cdp.py` | 通过本地调试端口连接 WebView2，把词典与引擎注入每个窗口，并用 `Page.addScriptToEvaluateOnNewDocument` 保证重载后依然生效 |
 | ③ 翻译引擎 | `engine-app.js` + `dict.json` | 在页面内做文本级替换：只改文本节点与 `placeholder/title/aria-label`，不重建 DOM，因此不破坏 Preact 渲染与交互 |
+
+### 引擎如何处理难缠的文本
+
+界面里有几类文本无法逐节点直译，引擎针对它们各有专门处理：
+
+| 情况 | 表现 | 处理 |
+| --- | --- | --- |
+| 悬停提示 | 文案在 `data-tip` 属性里，不在文本节点 | 属性翻译扩展到 `data-tip` / `data-tooltip` |
+| 图表文字 | ECharts 雷达图、日历热力图的标签由 `fillText` 直接画在 canvas 上，不进 DOM | 拦截 `CanvasRenderingContext2D.prototype.fillText`，命中词表则替换，并按宽度比自动缩小字号防叠字；安装后触发一次 `resize` 让 ECharts 重绘 |
+| 句子被内联标签切断 | `A <b>session</b> is one sitting…` 拆成三个文本节点，逐段翻译会散架 | 整句替换：匹配到该 `<p>` 后整体写入中文 HTML，保留 `<b>` |
+| 短语被拆成多个文本节点 | `" active "` + `"days"`、`"Last "` + `"12 weeks"` | 同元素内相邻文本节点先拼接再翻译，译后写回首个节点 |
+| CSS 大写 | `DISCORD 隐私` 这类混排 | 译文含中文时对该元素设 `text-transform: none` |
+| 含玩家 ID 的句式 | `Led by TonyaDucKing#2441` 因含 `#2441` 被用户内容保护整体跳过 | 白名单句式：只译 `Led by` 前缀，名字原样保留 |
+| 输入框 | `INPUT` 属跳过标签，placeholder 也被跳过 | 输入框只翻属性，内容（用户输入）绝不动 |
 
 **为什么不用改 exe 里的资源**：Tauri 的 `wry` 把浏览器参数拼成一段静态字符串，等长替换即可在保留全部功能的前提下打开调试端口。这是唯一既不动资源块、又能拿到页面控制权的切入点。
 
@@ -74,7 +88,7 @@ start "" "%LOCALAPPDATA%\Finals.id Companion App\finals-companion.zhcn.exe"
 ## 四、进度与自检
 
 ```bat
-node test-offline.js    :: 离线自测，80 项断言，覆盖标签、模板、道具、武器/地图保护、用户内容保护
+node test-offline.js    :: 离线自测，97 项断言，覆盖标签、模板、道具、悬停提示、武器/地图保护、用户内容保护
 python verify.py        :: 运行时自检：遍历各标签页收集真实文案，报告未覆盖项
 ```
 
@@ -133,7 +147,7 @@ python verify.py        :: 运行时自检：遍历各标签页收集真实文�
 | `engine-app.js` | 页面内翻译引擎与动态模板规则 |
 | `dict.json` | 合并后的词典（生成物） |
 | `build-dict.py` | 词典构建脚本，含客户端专属词条 |
-| `test-offline.js` | 离线自测（80 项） |
+| `test-offline.js` | 离线自测（97 项） |
 | `verify.py` | 运行时覆盖率自检 |
 | `collect-strings.py` | 文案采集工具（遍历标签页导出真实文本） |
 | `work/live-by-tab.json` | 各标签页真实文案快照，改词条时的参考 |

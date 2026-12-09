@@ -70,6 +70,8 @@ wry 把浏览器启动参数写死为一段静态字符串，其中 `--autoplay-
 
 随后 `inject.py` 通过该端口用 CDP 向页面注入 `engine-app.js`：翻译只发生在渲染层，页面重载后自动重新注入（内容哈希作为版本戳）。
 
+引擎需对付几类不走寻常路的文本：悬停提示藏在 `data-tip` 属性；图表标签由 ECharts 直接 `fillText` 画在 canvas 上，须拦截绘制调用；`A <b>session</b> is one sitting…` 这类句子被内联标签切断，逐段翻译会散架，改用整句替换；`" active "` + `"days"` 这类短语被拆成多个文本节点，先拼接再翻译。细节见 [`finals-app-zh/README.md`](finals-app-zh/README.md)。
+
 ### 安全边界
 
 调试端口绑定 `127.0.0.1`，不对局域网或公网开放。但本机任意进程在理论上都能连接它——这是该方案能生效的前提，也是唯一代价。**不用时请退出汉化副本。**
@@ -87,18 +89,17 @@ wry 把浏览器启动参数写死为一段静态字符串，其中 `--autoplay-
 
 ## 已知未覆盖
 
-客户端 386 条真实渲染文案中，281 条已翻译。剩余 105 条中仅 20 条是英文短语，且均为有意保留：
+客户端 10 个界面（9 个标签页 + 设置页）共 1000 条文案，935 条已译。剩余 65 条均为有意保留：
 
 | 类别 | 示例 |
 | --- | --- |
+| 外观 / 动作名称 | Bling Bling、Bat-tle Shell Nama、Charge 'N' Slam、Animation 3 |
 | 地图名 | Bernal、Monaco、Seoul、Skyway Stadium、SYS$HORIZON、NOZOMI/CITADEL |
 | 武器名 | Sword、M11、XP-54、Flamethrower |
 | 品牌与版本 | Finals.id、finals.id/download、v2.6.0 |
 | 技术署名 | Tauri + Preact + Typescript |
 
-其余 85 条为数字、百分比、玩家名、俱乐部标签、模式缩写，不属于可翻译文本。
-
----
+**一处已知限制**：日历热力图的星期列头是单字母 `S M T W T F S`，英文里 Sunday 与 Saturday 同为 `S`、Tuesday 与 Thursday 同为 `T`，无法按字母可靠映射到中文，故保持原样。其余图表文字（月份、雷达图五轴）均已汉化。
 
 ## 目录结构
 

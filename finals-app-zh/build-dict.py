@@ -192,6 +192,202 @@ APP_DICT = {
     # ---- 新增道具 / 专精（国服尚未上线，社区译名） ----
     "Shockwave": "冲击波",
     "Breach Drill": "破拆钻机",
+
+    # ---- 设置页：概览 ----
+    "App, privacy, Steam status and account settings.": "应用、隐私、Steam 状态与账号设置。",
+    "Launch on startup": "开机时启动",
+    "Start Finals.id Companion App when you sign in to your computer.":
+        "登录电脑后自动启动 Finals.id 伴侣客户端。",
+    "Close to tray": "关闭时缩到托盘",
+    "Keep running in the tray when you close the window, so your session stays alive.":
+        "关闭窗口后继续在托盘运行，以保持会话有效。",
+    "Start minimized in tray": "启动时最小化到托盘",
+    "When launched on startup, start hidden in the tray instead of opening the window.":
+        "开机自启时直接隐藏到托盘，不弹出窗口。",
+    "Desktop widget": "桌面小组件",
+    "Show a small always-on-top widget with your name, session, level and rank.":
+        "显示一个置顶小窗，含昵称、会话、等级与段位。",
+    "Slower updates": "降低刷新频率",
+    "Refresh your stats every 5 minutes instead of every minute.":
+        "每 5 分钟刷新一次数据，而非每分钟。",
+    "Share match ping with finals.id": "与 finals.id 共享对局延迟",
+    "Sends your ping during Ranked and Cashout matches, so finals.id can keep a full ping graph of each match. Only you can see it.":
+        "在排位与提现对局中上传延迟，便于 finals.id 记录每场对局的完整延迟曲线。仅你本人可见。",
+
+    # ---- 设置页：会话记录 ----
+    "Show session stats on game close": "关闭游戏时显示会话统计",
+    "Pop up your session summary when you close the game.": "关闭游戏时弹出会话摘要。",
+
+    # ---- 设置页：仪表盘 ----
+    "Dashboard": "仪表盘",
+    "Current map strip": "当前地图条",
+    "Show the live map above General. Cards added to your layout stay visible.":
+        "在概览上方显示当前地图。你加入布局的卡片仍会显示。",
+    "Visible cards": "显示的卡片",
+    "Hide any cards you don't want to see in the app.": "隐藏不想在客户端里看到的卡片。",
+
+    # ---- 设置页：资料隐私 ----
+    "Profile privacy": "个人资料隐私",
+    "Hide parts of your public profile from other players.": "对其他玩家隐藏部分公开资料。",
+    "Match history": "对局记录",
+    "Hide your matches and rounds.": "隐藏你的对局与回合。",
+    "Hide your loadouts.": "隐藏你的配装。",
+    "Hide your weapon stats.": "隐藏你的武器数据。",
+    "Career stats": "生涯数据",
+    "Hide your career stats.": "隐藏你的生涯数据。",
+    "Rank score": "排位分",
+    "Hide your rank score and tier on your profile. Only works while you're outside the top 10,000.":
+        "在个人资料中隐藏排位分与段位。仅在前 10,000 名之外有效。",
+
+    # ---- 设置页：Discord 隐私 ----
+    "Discord privacy": "Discord 隐私",
+    "Settings for your linked Discord account.": "已绑定 Discord 账号的相关设置。",
+    "Discord handle": "Discord 账号名",
+    "Hide your linked Discord handle on your profile.": "在个人资料中隐藏已绑定的 Discord 账号名。",
+    "Ranked role": "排位身份组",
+
+    # ---- 设置页：排行榜隐私 ----
+    "Leaderboard privacy": "排行榜隐私",
+    "Hide your name on the ranked leaderboard. Only works while you're outside the top 10,000.":
+        "在排位排行榜上隐藏昵称。仅在前 10,000 名之外有效。",
+    "Casual modes": "休闲模式",
+    "Hide your name on the casual leaderboards.": "在休闲排行榜上隐藏昵称。",
+    "Levels": "等级",
+    "Hide your name on the level leaderboard.": "在等级排行榜上隐藏昵称。",
+    "Hide your name on the weapon leaderboards.": "在武器排行榜上隐藏昵称。",
+    "Hide your name on the kills leaderboard.": "在击杀排行榜上隐藏昵称。",
+    "Hide your name on the playtime leaderboard.": "在游戏时长排行榜上隐藏昵称。",
+    "Show up as \"Anonymous\" on a leaderboard. Your stats still count, but your name and profile link stay hidden.":
+        "在排行榜上以「匿名」显示。战绩照常计入，但昵称与资料链接不公开。",
+    "Stop the Discord bot from giving you the ranked role. Your level role stays. Only works while you're outside the top 10,000.":
+        "停止由 Discord 机器人发放排位身份组，等级身份组不受影响。仅在前 10,000 名之外有效。",
+
+    # ---- 设置页：Steam 状态 ----
+    "Steam status": "Steam 状态",
+    "Hide yourself on Steam while this app signs in, then restore your usual status.":
+        "客户端登录期间在 Steam 上隐藏自己，登录后恢复原状态。",
+    "Set me Invisible while signing in": "登录时设为隐身",
+    "Friends won't see you playing THE FINALS during a login.":
+        "登录期间好友不会看到你在玩《终极角逐》。",
+    "Remember my status from THE FINALS": "记住我在《终极角逐》里的状态",
+    "Restore my status after signing in": "登录后恢复我的状态",
+    "Used when automatic detection is off.": "自动检测关闭时使用。",
+    "After the game has been running for about 10 minutes, sample your Steam status and restore to that next time.":
+        "游戏运行约 10 分钟后采样一次 Steam 状态，下次登录时恢复。",
+    "Steam status to restore after signing in": "登录后要恢复的 Steam 状态",
+    "Online": "在线",
+    "Away": "离开",
+    "Invisible": "隐身",
+
+    # ---- 设置页：令牌与更新 ----
+    "Token refresh": "令牌刷新",
+    "Boot Steam for the 12-hour automatic refresh": "为 12 小时自动续期启动 Steam",
+    "Keep me Invisible when the refresh starts Steam": "续期启动 Steam 时保持隐身",
+    "Updates": "更新",
+    "Check for updates": "检查更新",
+    "The app updates itself automatically. You can also check right now.":
+        "客户端会自动更新，也可立即手动检查。",
+    "Check now": "立即检查",
+    "What's new": "更新内容",
+    "See what changed in this and previous versions.": "查看本版本与历史版本的变化。",
+    "View changelog": "查看更新日志",
+    "Token revocation": "令牌吊销",
+    "Revoke session token": "吊销会话令牌",
+    "Revoke": "吊销",
+
+    # ---- 会话记录页 ----
+    "Refresh sessions": "刷新会话",
+    "Overall": "全部",
+    "Old sessions file": "旧版会话文件",
+    "Time in game": "游戏时间",
+    "Last 12 weeks": "近 12 周",
+    "played": "已游玩",
+    "active days": "活跃天数",
+    "best day": "最佳单日",
+    "Less": "少",
+    "More": "多",
+    "few matches": "对局较少",
+
+    # ---- 环境数据 / 武器页 ----
+    "Specializations": "专精",
+    "Items more than one class can use, like some gadgets, get one combined rate across all of those classes.":
+        "多种体型共用的道具（如部分装备）会合并计算这些体型的总体选取率。",
+    "Cells show the pick rate on that map, tinted by how far it sits from the weapon's all-maps rate.":
+        "格内为该地图上的选取率，颜色深浅表示与全地图平均值的偏离程度。",
+    "Avg Combat Score": "平均战斗得分",
+    "Avg Support": "平均支援得分",
+    "Avg Objective": "平均目标得分",
+    "Win Rate": "胜率",
+    "Win Rate by day": "按日胜率",
+    "Best:": "最佳：",
+    "Worst:": "最差：",
+
+    # ---- 通用标签 ----
+    "CURRENT": "当前",
+    "Maxed": "已满级",
+    "Trend": "趋势",
+    "Twists": "变数",
+    "Sight": "瞄具",
+    "Kit": "套装",
+    "Section": "分区",
+    "Profile sections": "资料分区",
+    "Leagues": "联赛",
+    "Class not recorded": "体型未记录",
+    "Mode not recorded": "模式未记录",
+    "Queue not recorded": "队列未记录",
+    "Unknown": "未知",
+    "Today": "今天",
+    "Load more": "加载更多",
+    "Loading shared access": "正在加载共享权限",
+    "Fetching teams and organizations you own or belong to.":
+        "正在获取你拥有或加入的队伍与组织。",
+    "No club.": "无俱乐部。",
+    "Same as your average": "与你的平均持平",
+    "members": "成员",
+    "matches": "场",
+    "win": "胜率",
+    "when played": "实际游玩时",
+    "e.g. Match export": "例如：对局导出",
+    "Team name": "队伍名称",
+    "18-digit team code": "18 位队伍代码",
+    "Loading keys": "正在加载密钥",
+    "Fetching your personal and scoped keys.": "正在获取你的个人密钥与作用域密钥。",
+    "Stats are still loading for this club.": "该俱乐部的数据仍在加载中。",
+    "Skin": "皮肤",
+    "Sticker": "贴纸",
+    "Charm": "挂件",
+    "Animation": "动作",
+    "Animation 1": "动作 1",
+    "Animation 2": "动作 2",
+    "Animation 3": "动作 3",
+    "Animation 4": "动作 4",
+    "Animation 5": "动作 5",
+    "Roster unavailable.": "名单不可用。",
+    "Click to name": "点击命名",
+    "Overview": "概览",
+    "MEMBERS": "成员",
+    "KILL STATS": "击杀统计",
+    "STARTED": "开始",
+
+    # ---- API 页：密钥与条款 ----
+    "A personal key acts as you: it can read your hidden stats and change your privacy settings.":
+        "个人密钥以你的身份行事：可读取你的隐藏战绩并修改隐私设置。",
+    "Apply for organization access, or enter an invite code you received. Submitting an application does not grant API access.":
+        "申请组织权限，或输入收到的邀请码。提交申请并不代表已获得 API 访问权。",
+    "Enter a team code to apply. If the owner accepts you, the team can read the data you choose.":
+        "输入队伍代码即可申请。队长通过后，队伍可读取你授权的数据。",
+    "I have read and accept the API terms below, including review, limited access and revocation.":
+        "我已阅读并接受下方的 API 条款，包括审核、有限访问与吊销。",
+    "I will not provide direct download links to EXE files. I will direct users to https://finals.id/download instead.":
+        "我不会提供 EXE 文件的直接下载链接，而是引导用户前往 finals.id/download。",
+    "I will not use the data to create a Finals.id replica or duplicate features already available on Finals.id.":
+        "我不会用这些数据制作 Finals.id 的仿制品，或复制 Finals.id 已有的功能。",
+    "My project will not involve betting or gambling with real or virtual currency, or violate Finals.id policies.":
+        "我的项目不涉及以真实或虚拟货币进行的博彩，也不违反 Finals.id 的政策。",
+    "Immediately blank the token from our servers, removing our ability to keep refreshing your data.":
+        "立即从我们的服务器清除该令牌，此后我们将无法继续刷新你的数据。",
+    "Submitting sends your application and policy acknowledgments to Finals.id for review. Terms version: 2026-09-09.1.":
+        "提交后会把申请与政策确认发送给 Finals.id 审核。条款版本：2026-09-09.1。",
 }
 
 # 译名口径保护：任何情况下不得翻译的名称（与网站脚本 PROTECT 对齐并补全）

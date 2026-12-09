@@ -89,5 +89,26 @@ console.log('[5b] 统计表头应译出');
   eq(p[0], p[1]);
 });
 
+console.log('[6] 设置页 / 会话记录页 / 数据页');
+eq('Launch on startup', '开机时启动');
+eq('Close to tray', '关闭时缩到托盘');
+eq('Profile privacy', '个人资料隐私');
+eq('Rank score', '排位分');
+eq('Revoke session token', '吊销会话令牌');
+eq('Check for updates', '检查更新');
+eq('Refresh sessions', '刷新会话');
+eq('Time in game', '游戏时间');
+eq('best day', '最佳单日');
+eq('played', '已游玩');
+eq('Specializations', '专精');
+eq('Win Rate by day', '按日胜率');
+eq('Class not recorded', '体型未记录');
+eq('Hide your loadouts.', '隐藏你的配装。');
+
+console.log('[7] 属性与悬停提示');
+eq('Settings', '设置');
+eq('Lobby Management', '大厅管理');
+eq('Appearance', '外观');
+
 console.log('\n%d 项通过，%d 项失败', pass, fail);
 process.exit(fail === 0 ? 0 : 1);

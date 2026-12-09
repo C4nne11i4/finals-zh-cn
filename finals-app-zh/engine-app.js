@@ -79,6 +79,51 @@
     [/^(\d+) \/ (\d+) slots used$/, '已使用 $1 / $2 个名额'],
     [/^of (\d+) personal slots$/, '共 $1 个个人名额'],
     [/^Show (\d+) more$/, '再显示 $1 项'],
+
+    // ---- 会话记录页 ----
+    [/^(\d+) sessions?$/, '$1 次会话'],
+    [/^(\d+) match(?:es)?$/, '$1 场对局'],
+    [/^(\d+) of ([\d,]+) members named$/, '$2 名成员中已有 $1 人具名'],
+    [/^updated just now$/, '刚刚更新'],
+    [/^Updated just now$/, '刚刚更新'],
+    [/^(\d+) won$/, '$1 场胜利'],
+    [/^([+-][\d.]+%) vs your average$/, '较你的平均 $1'],
+    // 排行榜相对位置：地图名保持英文
+    [/^(Top|Bottom) (\d+)% on (.+)$/, function (side, pct, place) {
+      return place + ' ' + (side === 'Top' ? '前' : '后') + ' ' + pct + '%';
+    }],
+    // 指标口径："Kills / match" "Combat / scored"
+    [/^(.+?) \/ (scored|match)$/, function (name, kind) {
+      var zh = translateString(name);
+      return (zh || name) + ' / ' + (kind === 'scored' ? '得分' : '场');
+    }],
+    // 模式名带计数，如 "Quick Cash (180)" / "Ranked (15)"；地图名不受影响（原名回填）
+    [/^(.+) \((\d+)\)$/, function (name, n) {
+      var zh = translateString(name);
+      return (zh || name) + '（' + n + '）';
+    }],
+    [/^([\d.]+)% of matches$/, '占对局 $1%'],
+    [/^([\d.]+)% win$/, '胜率 $1%'],
+    [/^\(Top (\d+)%\)$/, '（前 $1%）'],
+    [/^\(Bottom (\d+)%\)$/, '（后 $1%）'],
+    [/^Stats cover (\d+) tracked of ([\d,]+) members$/, '统计覆盖 $2 名成员中的 $1 名'],
+    [/^updated (\d+)(s|m|h) ago$/, function (n, unit) {
+      return n + ' ' + ({ s: '秒', m: '分钟', h: '小时' }[unit] || '') + '前更新';
+    }],
+    [/^(\d+)m$/, '$1 分'],
+
+    // ---- 段位与等级 ----
+    [/^LVL (\d+)$/, '等级 $1'],
+    [/^(Unranked|Bronze|Silver|Gold|Platinum|Diamond|Ruby)(?: ([1-4]))?$/, function (tier, n) {
+      var map = { Unranked: '未定级', Bronze: '青铜', Silver: '白银', Gold: '黄金',
+                  Platinum: '铂金', Diamond: '钻石', Ruby: '红宝石' };
+      return (map[tier] || tier) + (n ? ' ' + n : '');
+    }],
+
+    // ---- 起始时间 ----
+    [new RegExp('^Since ' + MON + ' (\\d{1,2}), (\\d{1,2}):(\\d{2}) (AM|PM)$'), function (m, d, h, mi, ap) {
+      return '自 ' + fmtDate(d, m) + ' ' + to24h(h, mi, ap);
+    }],
     [/^Show (.+) board$/, '查看 $1 排行榜'],
     [/^Page (\d+)$/, '第 $1 页'],
     [/^\+(\d+) anonymous$/, '另有 $1 名匿名成员'],
@@ -223,6 +268,29 @@
     return false;
   }
 
+  // 同一元素内被拆成多个文本节点的短语（如 <span>Last <i>12</i> weeks</span> 或
+  // " active " + "days"）：单独看每个节点都不成词，须拼起来再翻译
+  function tryTextGroup(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var kids = el.childNodes, last = -1, i;
+    for (i = 0; i < kids.length; i++) if (kids[i].nodeType === 1) last = i;
+    var nodes = [];
+    for (i = last + 1; i < kids.length; i++) if (kids[i].nodeType === 3) nodes.push(kids[i]);
+    if (nodes.length < 2) return false;
+
+    var joined = '';
+    for (i = 0; i < nodes.length; i++) joined += nodes[i].nodeValue;
+    if (!/\S/.test(joined)) return false;
+
+    var out = translateString(joined);
+    if (out === null || out === joined) return false;
+
+    nodes[0].nodeValue = out;
+    for (i = 1; i < nodes.length; i++) nodes[i].nodeValue = '';
+    applied.set(nodes[0], out);
+    return true;
+  }
+
   var applied = new WeakMap();
 
   function translateTextNode(node) {
@@ -245,19 +313,70 @@
       return;
     }
 
-    if (USER_CONTENT.test(trimmed)) return; // 玩家 ID / 俱乐部标签
+    if (USER_CONTENT.test(trimmed)) {
+      // 含玩家 ID 的句式：只译前后缀，名字原样保留
+      var lead = /^Led by (.+)$/.exec(trimmed);
+      if (lead) {
+        node.nodeValue = raw.replace(trimmed, '队长：' + lead[1]);
+        applied.set(node, node.nodeValue);
+      }
+      return;
+    }
+
+    // 父级 <p> 若是被拆断的整句，交给整句替换处理
+    if (tryPhrase(parent)) return;
+    // 相邻文本节点合起来才成词时，合并翻译
+    if (tryTextGroup(parent)) return;
 
     var out = translateString(raw);
     if (out !== null && out !== raw) {
       node.nodeValue = out;
       applied.set(node, out);
+      // 原文常靠 CSS text-transform 显示为大写（如 DISCORD 隐私），中文不再需要
+      if (/[\u4e00-\u9fff]/.test(out)) {
+        try {
+          var st = window.getComputedStyle(parent);
+          if (st && st.textTransform && st.textTransform !== 'none') parent.style.textTransform = 'none';
+        } catch (e) { /* 忽略 */ }
+      }
     }
   }
 
-  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+  /* --------- 整句替换：文本被内联标签（如 <b>）切断时，逐节点翻译会散架 --------- */
+  var PHRASE_HTML = [
+    [/sitting the server recorded/,
+      '一次<b>会话</b>是服务器记录的一段连续游玩。战斗、支援与目标是整段会话的合计。雷达图各轴为该对局相对顶尖水平的表现。']
+  ];
+
+  function tryPhrase(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.tagName !== 'P') return false;
+    var txt = (el.textContent || '').trim();
+    if (!txt || txt.length > 300) return false;
+    for (var i = 0; i < PHRASE_HTML.length; i++) {
+      if (!PHRASE_HTML[i][0].test(txt)) continue;
+      var want = PHRASE_HTML[i][1];
+      if (el.innerHTML !== want) el.innerHTML = want;
+      return true;
+    }
+    return false;
+  }
+
+  function applyPhrases(root) {
+    if (!root || !root.querySelectorAll) return;
+    var els = root.querySelectorAll('p');
+    for (var i = 0; i < els.length; i++) {
+      try { tryPhrase(els[i]); } catch (e) { /* 忽略单点失败 */ }
+    }
+  }
+
+  var ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-tip', 'data-tooltip'];
+  var ATTR_SEL = '[placeholder],[title],[aria-label],[alt],[data-tip],[data-tooltip]';
 
   function translateAttrs(el) {
-    if (isBlocked(el)) return;
+    // 输入框内容属用户数据不可动，但 placeholder 等属性应翻译
+    var isField = el.tagName === 'INPUT' || el.tagName === 'TEXTAREA';
+    if (!isField && isBlocked(el)) return;
     for (var i = 0; i < ATTRS.length; i++) {
       var name = ATTRS[i];
       if (!el.hasAttribute(name)) continue;
@@ -273,16 +392,65 @@
     if (root.nodeType !== 1) return;
     if (isBlocked(root)) return;
 
+    // 整句替换先行：否则内部文本节点被逐个翻译后，整句就无法再匹配
+    applyPhrases(root);
+
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     var batch = [], n;
     while ((n = walker.nextNode())) batch.push(n);
     for (var i = 0; i < batch.length; i++) translateTextNode(batch[i]);
 
-    if (root.matches && root.matches('[placeholder],[title],[aria-label],[alt]')) translateAttrs(root);
+    if (root.matches && root.matches(ATTR_SEL)) translateAttrs(root);
     if (root.querySelectorAll) {
-      var els = root.querySelectorAll('[placeholder],[title],[aria-label],[alt]');
+      var els = root.querySelectorAll(ATTR_SEL);
       for (var j = 0; j < els.length; j++) translateAttrs(els[j]);
     }
+  }
+
+  /* --------------- canvas 文本（ECharts 雷达图 / 日历热力图）--------------- */
+  // 这些标签由图表库直接 fillText 绘制，不进入 DOM，只能拦截绘制调用
+  var CANVAS_DICT = {
+    'Combat': '战斗',
+    'Support': '支援',
+    'Objective': '目标',
+    'Win%': '胜率',
+    'Wins': '胜场',
+    'Jan': '1月', 'Feb': '2月', 'Mar': '3月', 'Apr': '4月', 'May': '5月', 'Jun': '6月',
+    'Jul': '7月', 'Aug': '8月', 'Sep': '9月', 'Oct': '10月', 'Nov': '11月', 'Dec': '12月'
+  };
+
+  function installCanvasHook() {
+    if (window.__FZ_CANVAS__) return;
+    var proto = window.CanvasRenderingContext2D && window.CanvasRenderingContext2D.prototype;
+    if (!proto || !proto.fillText) return;
+    var orig = proto.fillText;
+
+    proto.fillText = function (text, x, y) {
+      if (typeof text === 'string' && Object.prototype.hasOwnProperty.call(CANVAS_DICT, text)) {
+        var zh = CANVAS_DICT[text];
+        try {
+          // 中文字形比拉丁字母宽，按宽度比等比缩小字号，避免与相邻标签叠字
+          var savedFont = this.font;
+          var ow = this.measureText(text).width;
+          var nw = this.measureText(zh).width;
+          if (ow > 0 && nw > ow * 1.02) {
+            var m = /(\d+(?:\.\d+)?)px/.exec(savedFont);
+            if (m) this.font = savedFont.replace(m[0], (parseFloat(m[1]) * ow / nw).toFixed(2) + 'px');
+          }
+          var r = arguments.length > 3 ? orig.call(this, zh, x, y, arguments[3]) : orig.call(this, zh, x, y);
+          this.font = savedFont;
+          return r;
+        } catch (e) { /* 量宽失败时退回直译 */ }
+        text = zh;
+      }
+      return arguments.length > 3 ? orig.call(this, text, x, y, arguments[3]) : orig.call(this, text, x, y);
+    };
+    window.__FZ_CANVAS__ = true;
+
+    // 图表已在注入前绘制完毕时，触发一次 resize 让 ECharts 重绘
+    setTimeout(function () {
+      try { window.dispatchEvent(new Event('resize')); } catch (e) { /* 忽略 */ }
+    }, 400);
   }
 
   function translateTitle() {
@@ -329,6 +497,7 @@
   }
 
   function boot() {
+    installCanvasHook();
     run();
     window.__FZ_OBS__ = observer;
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });

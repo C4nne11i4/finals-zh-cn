@@ -370,6 +370,23 @@
       return;
     }
 
+    // 会话卡计数：<b>2</b> Matches 里的量词单拎出来，译成「场对局」才通顺；
+    // 表头里的 Matches 仍按词典作「对局」
+    if (trimmed === 'Match' || trimmed === 'Matches' || trimmed === '对局') {
+      // 向前取若干兄弟文本，看是否紧邻一个数字（<b>12</b> Matches 这类结构）；
+      // 也处理已经被旧版词典译成「对局」的节点，便于热更新
+      var acc = '', sib = node.previousSibling, guard = 0;
+      while (sib && guard++ < 6 && acc.length < 12) {
+        acc = (sib.textContent || '') + acc;
+        sib = sib.previousSibling;
+      }
+      if (/(\d+)\s*$/.test(acc)) {
+        node.nodeValue = raw.replace(trimmed, '场对局');
+        applied.set(node, node.nodeValue);
+        return;
+      }
+    }
+
     if (USER_CONTENT.test(trimmed)) {
       // 含玩家 ID 的句式：只译前后缀，名字原样保留
       var lead = /^Led by (.+)$/.exec(trimmed);

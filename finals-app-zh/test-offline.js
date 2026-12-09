@@ -37,7 +37,7 @@ eq('Map', '地图');
 eq('Last 10', '近 10 场');
 eq('All tracked', '全部已追踪');
 eq('No trend yet', '暂无趋势');
-eq('flat', '持平');
+eq('flat', '平');
 
 console.log('[2] 动态模板');
 eq('Until 22:08, next Fortune Stadium', '至 22:08，下一张 Fortune Stadium');

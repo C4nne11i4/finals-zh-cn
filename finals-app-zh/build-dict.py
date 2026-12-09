@@ -92,7 +92,7 @@ APP_DICT = {
     "Round win rate by class": "各体型回合胜率",
     "Most recent tracked match": "最近追踪的对局",
     "No trend yet": "暂无趋势",
-    "flat": "持平",
+    "flat": "平",  # 卡片里只有 40px 宽，两字会断行
     "Top weapons": "常用武器",
     "Form": "近期战绩",
     "Axis": "指标",

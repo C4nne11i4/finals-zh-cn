@@ -4,20 +4,19 @@
 生成客户端汉化词典 dict.json
 
 数据来源：
-  1. 网站汉化脚本 finals-id-zh.user.js 中的 DICT（复用，保证两端译名一致）
-  2. 本文件内的 APP_DICT（客户端专属：窗口外壳、会话面板、Sessions/API 标签页等）
+  1. base-dict.json —— 基础界面词表（通用标签、设置项、图表字段）
+  2. 本文件内的 APP_DICT —— 客户端专属条目（窗口外壳、会话面板、Sessions/API 标签页等）
 
-重跑条件：修改了网站词典或本文件的 APP_DICT 后执行
+重跑条件：修改了 base-dict.json 或本文件的 APP_DICT 后执行
   python build-dict.py
 """
 
 import json
 import os
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-USERSCRIPT = os.path.join(HERE, "..", "finals-id-zh", "finals-id-zh.user.js")
+BASE = os.path.join(HERE, "base-dict.json")
 OUT = os.path.join(HERE, "dict.json")
 
 # ---------------------------------------------------------------------------
@@ -397,24 +396,12 @@ PROTECT_EXTRA = [
 
 
 def load_base_dict():
-    """从网站汉化脚本导出 DICT（借 node 解析 JS 对象，避免手写解析器）"""
-    if not os.path.exists(USERSCRIPT):
-        print("警告：未找到网站汉化脚本，将只使用客户端词条")
+    """读取基础词表（纯数据，仓库自包含，无需外部脚本或 node）"""
+    if not os.path.exists(BASE):
+        print("警告：未找到 base-dict.json，将只使用客户端词条")
         return {}
-    js = (
-        "const m=require(%s);"
-        "process.stdout.write(JSON.stringify(m.DICT));"
-        % json.dumps(USERSCRIPT.replace(os.sep, "/"))
-    )
-    try:
-        out = subprocess.run(["node", "-e", js], capture_output=True, text=True, timeout=30)
-        if out.returncode != 0:
-            print("警告：node 解析失败，将只使用客户端词条\n", out.stderr[:400])
-            return {}
-        return json.loads(out.stdout)
-    except Exception as e:
-        print("警告：无法调用 node（%s），将只使用客户端词条" % e)
-        return {}
+    with open(BASE, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def main():
@@ -429,8 +416,8 @@ def main():
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(merged, f, ensure_ascii=False, indent=1, sort_keys=True)
 
-    print("网站词条 : %d" % len(base))
-    print("客户端新增: %d" % added)
+    print("基础词表 : %d" % len(base))
+    print("客户端条目: %d" % added)
     print("合并总计 : %d" % len(merged))
     print("输出     : %s" % OUT)
     return 0

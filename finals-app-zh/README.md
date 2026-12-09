@@ -123,7 +123,7 @@ python verify.py        :: 运行时自检：遍历各标签页收集真实文�
 | 想补动态格式 | 编辑 `engine-app.js` 的 `RULES`，用 `node test-offline.js` 验证 |
 | 新增未翻译文案 | 先跑 `python verify.py` 拿到清单，再按上一条补词条 |
 
-`dict.json` 是生成物：由 `build-dict.py` 读取网站汉化脚本（`../finals-id-zh/finals-id-zh.user.js`）的词典，再合并客户端专属条目，保证两端译名一致。
+`dict.json` 是生成物：由 `build-dict.py` 读取同目录的 `base-dict.json`（基础界面词表，280 条），再合并客户端专属条目（`APP_DICT`，276 条），合计 556 条。两个源文件都是纯数据，重建不依赖任何外部脚本。
 
 ---
 

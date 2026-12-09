@@ -1,0 +1,140 @@
+# Finals.id Companion App 简体中文汉化
+
+把 finals.id 桌面客户端的界面汉化为简体中文，**不修改官方原件**，官方更新后一条命令即可重新生成。
+
+- 官方客户端版本：v2.6.0（Tauri + Preact，WebView2 内核）
+- 词典规模：411 条精确词条 + 40 余条动态模板规则
+- 实测覆盖：客户端真实渲染文案 386 条中，281 条被翻译，其余 105 条为数字、玩家名、俱乐部标签、武器与地图名（按设计保留）
+
+---
+
+## 一、原理
+
+客户端的前端资源经 Brotli 压缩后**编译进 exe**，磁盘上没有可编辑的 HTML/JS，因此无法靠替换文本文件汉化；直接改二进制里的资源块会改变体积、破坏 PE 结构，且每次更新都会失效。
+
+本方案分三层，均为非侵入式：
+
+| 层 | 文件 | 作用 |
+| --- | --- | --- |
+| ① 副本补丁 | `patch-app.py` | 复制官方 exe 为 `finals-companion.zhcn.exe`，把内嵌浏览器参数常量中的 `--autoplay-policy=no-user-gesture-required`（42 字节）**等长替换**为 `--remote-debugging-port=9222` + 空格填充。字节数不变，节表与体积不变，仅副本生效 |
+| ② 注入器 | `inject.py` + `cdp.py` | 通过本地调试端口连接 WebView2，把词典与引擎注入每个窗口，并用 `Page.addScriptToEvaluateOnNewDocument` 保证重载后依然生效 |
+| ③ 翻译引擎 | `engine-app.js` + `dict.json` | 在页面内做文本级替换：只改文本节点与 `placeholder/title/aria-label`，不重建 DOM，因此不破坏 Preact 渲染与交互 |
+
+**为什么不用改 exe 里的资源**：Tauri 的 `wry` 把浏览器参数拼成一段静态字符串，等长替换即可在保留全部功能的前提下打开调试端口。这是唯一既不动资源块、又能拿到页面控制权的切入点。
+
+---
+
+## 二、使用
+
+### 前置条件
+
+- Windows，已安装 finals.id Companion App（`%LOCALAPPDATA%\Finals.id Companion App`）
+- Python 3（已在 PATH 中）
+
+### 一键启动
+
+双击 `start-zh.cmd`。它会依次：生成/更新汉化副本 → 后台启动注入器（无窗口）→ 启动汉化副本。
+
+> 若官方客户端正在运行，请先退出，否则会因单实例机制直接退到已有窗口。
+
+### 手动三步
+
+```bat
+python patch-app.py        :: 生成副本
+start "" pythonw inject.py :: 后台注入器
+start "" "%LOCALAPPDATA%\Finals.id Companion App\finals-companion.zhcn.exe"
+```
+
+### 关闭 / 还原
+
+- 关闭汉化：退出汉化副本，再结束 `pythonw.exe`（注入器会在客户端退出约 30 秒后自行结束）
+- 彻底还原：删除 `finals-companion.zhcn.exe`，或执行 `python patch-app.py --revert`。官方原件从头到尾未被改动
+
+---
+
+## 三、汉化范围
+
+已覆盖：窗口标题与外观/设置/大厅管理、会话面板（有效时长、到期时间、刷新令牌）、General/Weapons/Match History/Loadouts/Sessions/Club/Meta/Other/API 九个标签页、仪表盘各卡片（生涯趋势、各体型回合胜率、最近追踪的对局、近期战绩、常用武器、段位历史、各地图数据、俱乐部历史、名称历史）、对局表头、模式轮换条、API 密钥与组织申请表单、认证与错误页、悬浮小窗、页脚署名与免责声明。
+
+**刻意保留英文**
+
+| 类别 | 原因 |
+| --- | --- |
+| 武器名（AKM、M11、Lewis Gun…） | 按你的要求保留原文 |
+| 地图名（Bernal、Monaco、SYS$HORIZON…） | 同上 |
+| 玩家名、俱乐部标签（`Camellia#1925`、`[DSG]`） | 用户内容，翻译即错误 |
+| 模式缩写（QC / PS / TDM / PB / HH）、`API`、`K/D`、`RS` | 社区通用缩写，硬译反而降低可读性 |
+| 品牌与版本（Finals.id、v2.6.0） | 专名 |
+| `Tauri + Preact + Typescript` | 官方未替换的占位窗口标题 |
+
+**译名口径**：道具与专精沿用国服官网/更新公告译名（破壁炸药、匿踪炸弹、声呐手榴弹、除颤器、网格护盾、治疗射线、护卫炮塔、斥候直觉…）。`Shockwave → 冲击波`、`Breach Drill → 破拆钻机` 属国服未上线的新条目，采用社区译名。
+
+---
+
+## 四、进度与自检
+
+```bat
+node test-offline.js    :: 离线自测，80 项断言，覆盖标签、模板、道具、武器/地图保护、用户内容保护
+python verify.py        :: 运行时自检：遍历各标签页收集真实文案，报告未覆盖项
+```
+
+`verify.py` 需要客户端已认证并进入主界面；它会自动点击各标签页并汇总结果。
+
+---
+
+## 五、认证失败怎么办
+
+若界面停在「认证失败 / 无法完成认证」，先看客户端自己的日志：
+
+```
+%LOCALAPPDATA%\id.finals.companion\logs\finals-companion.log
+```
+
+出现 `Steam ticket child exited 5` 说明**Steam 票据获取失败**——客户端需要从 Steam 侧取票据，通常要求 Steam 已登录且《终极角逐》可用。处理顺序：
+
+1. 启动《终极角逐》并保持在主菜单，回到客户端点「重试」
+2. 或重启 Steam 后再点「重试」
+3. 仍失败时，用官方原版客户端验证一次：若原版同样失败，即为环境问题，与本汉化无关
+
+该现象与汉化补丁无关：补丁只改了一个浏览器参数常量，首次启动汉化副本时曾正常完成认证并加载完整仪表盘。
+
+---
+
+## 六、更新维护
+
+| 场景 | 操作 |
+| --- | --- |
+| 官方客户端升级 | 重跑 `python patch-app.py`（自动基于新版原件重建副本） |
+| 想改译名 | 编辑 `build-dict.py` 中的 `APP_DICT` → 跑 `python build-dict.py` → 重启注入器 |
+| 想补动态格式 | 编辑 `engine-app.js` 的 `RULES`，用 `node test-offline.js` 验证 |
+| 新增未翻译文案 | 先跑 `python verify.py` 拿到清单，再按上一条补词条 |
+
+`dict.json` 是生成物：由 `build-dict.py` 读取网站汉化脚本（`../finals-id-zh/finals-id-zh.user.js`）的词典，再合并客户端专属条目，保证两端译名一致。
+
+---
+
+## 七、安全与边界
+
+1. **原件零改动**：`patch-app.py` 只写副本；官方 exe 的字节、签名、自动更新流程均不受影响。
+2. **调试端口仅本机**：`127.0.0.1:9222`，不对局域网开放。但它确实允许本机任意进程控制该 WebView——这是本方案的能力来源，也是唯一的安全代价。不需要汉化时请退出副本、删除端口占用进程。
+3. **无外部通信**：引擎只在页面内替换文本，不上传数据、不写远端。
+4. **可能触发杀软误报**：修改过副本的 exe 与常驻的调试端口都可能被启发式规则注意到。
+
+---
+
+## 八、文件清单
+
+| 文件 | 说明 |
+| --- | --- |
+| `start-zh.cmd` | 一键启动（GBK 编码，中文提示不乱码） |
+| `patch-app.py` | 生成/还原汉化副本，等长补丁 |
+| `inject.py` | 注入器，常驻并跟随新窗口，含单实例锁与版本戳热更新 |
+| `cdp.py` | 零依赖 CDP/WebSocket 客户端（仅标准库） |
+| `engine-app.js` | 页面内翻译引擎与动态模板规则 |
+| `dict.json` | 合并后的词典（生成物） |
+| `build-dict.py` | 词典构建脚本，含客户端专属词条 |
+| `test-offline.js` | 离线自测（80 项） |
+| `verify.py` | 运行时覆盖率自检 |
+| `collect-strings.py` | 文案采集工具（遍历标签页导出真实文本） |
+| `work/live-by-tab.json` | 各标签页真实文案快照，改词条时的参考 |
+| `inject.log` | 注入器运行日志 |

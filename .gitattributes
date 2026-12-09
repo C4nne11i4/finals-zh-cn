@@ -1,0 +1,5 @@
+* text=auto eol=lf
+
+# Windows 启动脚本需保留 CRLF，否则 cmd 解析异常
+*.cmd text eol=crlf
+*.bat text eol=crlf

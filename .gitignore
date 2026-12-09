@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# 本地运行产物
+finals-app-zh/inject.log
+finals-app-zh/work/
+*.tmp
+
+# 官方客户端副本（体积大且含官方二进制，不入库）
+finals-companion*.exe
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

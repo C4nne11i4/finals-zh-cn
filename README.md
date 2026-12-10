@@ -25,7 +25,15 @@
 - Windows，已安装官方客户端（`%LOCALAPPDATA%\Finals.id Companion App`）
 - Python 3 已在 PATH 中
 
-### 一键启动
+### 一次性安装（推荐）
+
+```cmd
+python finals-app-zh\install-autostart.py --run
+```
+
+它把守护进程写进 `HKCU\...\Run`（值名 `FinalsZhDaemon`），登录后以 `pythonw` 无窗口启动；同时立即拉起一次。守护进程长期驻留，客户端每次启动、重启、刷新页面都会在 2 秒内自动补注入——**装一次之后不用再运行任何脚本**。
+
+### 一键启动（兜底）
 
 先完全退出官方客户端（Tauri 单实例机制，否则新进程会直接退到已有窗口），然后：
 
@@ -33,11 +41,12 @@
 finals-app-zh\start-zh.cmd
 ```
 
-启动器依次执行：生成汉化副本 → 后台启动注入器 → 启动副本。
+启动器依次执行：生成汉化副本 → 注册自启并拉起守护 → 启动副本。
 
 ### 回退
 
-退出汉化副本即可；注入器会在客户端退出约 30 秒后自行结束。彻底还原：删除 `%LOCALAPPDATA%\Finals.id Companion App\finals-companion.zhcn.exe`，或执行 `python finals-app-zh\patch-app.py --revert`。官方原件从未被触碰。
+- 只停守护：任务管理器结束 `pythonw.exe`，或 `python finals-app-zh\install-autostart.py --uninstall`
+- 彻底还原：删除 `%LOCALAPPDATA%\Finals.id Companion App\finals-companion.zhcn.exe`，或执行 `python finals-app-zh\patch-app.py --revert`。官方原件从未被触碰。
 
 ---
 
@@ -91,7 +100,8 @@ wry 把浏览器启动参数写死为一段静态字符串，其中 `--autoplay-
 ```
 finals-app-zh/                客户端汉化
   patch-app.py                等长补丁，生成汉化副本
-  inject.py                   CDP 注入器（内容哈希去重、单实例锁）
+  inject.py                   CDP 注入器（守护模式、内容哈希去重、单实例锁）
+  install-autostart.py        注册开机自启 / 拉起守护（HKCU Run）
   cdp.py                      零依赖 WebSocket + CDP 客户端
   engine-app.js               翻译引擎（DOM 层 + 规则层）
   build-dict.py               词典生成：base-dict.json + APP_DICT
@@ -114,8 +124,11 @@ finals-app-zh/                客户端汉化
 **点了 start-zh.cmd 没反应**
 官方客户端仍在运行。Tauri 的单实例机制会把新进程导向已有窗口，先完全退出再试。
 
+**开机后或关掉客户端再打开，又变回英文**
+旧版注入器在客户端退出 30 秒后会自行结束，且没有自启机制。现在的版本是常驻守护进程并通过 `HKCU\...\Run` 登录自启，正常不会复现。若仍出现，依次检查：`python finals-app-zh\install-autostart.py --status` 是否「运行中」；`inject.log` 末尾是「守护中」还是「客户端未运行（或未打补丁）」；注册表 `Finals.id Companion App` 项的路径是否仍以 `finals-companion.zhcn.exe` 结尾。
+
 **官方更新后怎么办**
-重跑 `python finals-app-zh\patch-app.py`。脚本是幂等的：副本比原件新时直接跳过；否则自动基于新版重建。词典无需改动。
+重跑 `python finals-app-zh\patch-app.py`。脚本是幂等的：副本比原件新时直接跳过；否则自动基于新版重建。词典无需改动。若更新把客户端自启项改回 `finals-companion.exe`，再运行一次 `start-zh.cmd` 即可。
 
 **为什么汉化副本 exe 不在仓库里**
 那是本地生成物，体积 22 MB，且每次官方更新都会重建，不应分发。

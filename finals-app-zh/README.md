@@ -45,23 +45,36 @@
 - Windows，已安装 finals.id Companion App（`%LOCALAPPDATA%\Finals.id Companion App`）
 - Python 3（已在 PATH 中）
 
-### 一键启动
+### 一次性安装（推荐）
 
-双击 `start-zh.cmd`。它会依次：生成/更新汉化副本 → 后台启动注入器（无窗口）→ 启动汉化副本。
+```bat
+python install-autostart.py
+```
 
-> 若官方客户端正在运行，请先退出，否则会因单实例机制直接退到已有窗口。
+它会在注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 写入 `FinalsZhDaemon`，登录时以 `pythonw` 无窗口拉起注入器（不建计划任务、不依赖 VBS）。注入器是**常驻守护进程**：
+
+- 端口一出现就注入，不再因客户端退出而结束（旧版会在客户端退出 30 秒后自杀，这是「开机后又变英文」的根因）
+- 客户端任意次启动、重启、刷新页面，2 秒内自动补注入
+- 单实例锁（本地端口 9321），重复触发不会叠加进程
+
+装完之后：开机 → 客户端自启（其自身写入的 Run 项指向 `finals-companion.zhcn.exe`）→ 守护注入 → 打开即为中文，**不再需要每次运行 .cmd**。
+
+### 一键启动（仍未自启时的手动兜底）
+
+双击 `start-zh.cmd`：生成/更新汉化副本 → 注册自启并拉起守护 → 启动汉化副本。
 
 ### 手动三步
 
 ```bat
-python patch-app.py        :: 生成副本
-start "" pythonw inject.py :: 后台注入器
+python patch-app.py             :: 生成副本
+python install-autostart.py --run :: 注册自启并拉起守护
 start "" "%LOCALAPPDATA%\Finals.id Companion App\finals-companion.zhcn.exe"
 ```
 
 ### 关闭 / 还原
 
-- 关闭汉化：退出汉化副本，再结束 `pythonw.exe`（注入器会在客户端退出约 30 秒后自行结束）
+- 只停守护：任务管理器结束 `pythonw.exe`（下次登录会自己回来）
+- 移除自启：`python install-autostart.py --uninstall`
 - 彻底还原：删除 `finals-companion.zhcn.exe`，或执行 `python patch-app.py --revert`。官方原件从头到尾未被改动
 
 ---
@@ -118,12 +131,21 @@ python verify.py        :: 运行时自检：遍历各标签页收集真实文�
 
 | 场景 | 操作 |
 | --- | --- |
-| 官方客户端升级 | 重跑 `python patch-app.py`（自动基于新版原件重建副本） |
+| 官方客户端升级 | 重跑 `python patch-app.py`（自动基于新版原件重建副本）；若升级把启动项改回 `finals-companion.exe`，需再跑一次 `start-zh.cmd` 或手动把自启项指回 `finals-companion.zhcn.exe` |
 | 想改译名 | 编辑 `build-dict.py` 中的 `APP_DICT` → 跑 `python build-dict.py` → 重启注入器 |
 | 想补动态格式 | 编辑 `engine-app.js` 的 `RULES`，用 `node test-offline.js` 验证 |
 | 新增未翻译文案 | 先跑 `python verify.py` 拿到清单，再按上一条补词条 |
+| 排查是否在跑 | `python install-autostart.py --status`，再看 `inject.log` 末尾是否出现「守护中」 |
+
+> 改了词典或引擎后无需手动重启注入器：守护进程每 2 秒比对一次版本戳，发现新内容会自动重注入。
 
 `dict.json` 是生成物：由 `build-dict.py` 读取同目录的 `base-dict.json`（基础界面词表，280 条），再合并客户端专属条目（`APP_DICT`，276 条），合计 556 条。两个源文件都是纯数据，重建不依赖任何外部脚本。
+
+### 变回英文了怎么查
+
+1. 看 `inject.log` 最后几行。出现「客户端未运行（或未打补丁），等待中」说明守护在跑，但当前客户端没开调试端口——即启动的不是 `finals-companion.zhcn.exe`。
+2. 查任务管理器里 `finals-companion.exe` 与 `finals-companion.zhcn.exe` 哪个在跑；只有后者带端口。
+3. 查注册表 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `Finals.id Companion App` 项，路径必须以 `finals-companion.zhcn.exe` 结尾。
 
 ---
 
@@ -141,13 +163,14 @@ python verify.py        :: 运行时自检：遍历各标签页收集真实文�
 | 文件 | 说明 |
 | --- | --- |
 | `start-zh.cmd` | 一键启动（GBK 编码，中文提示不乱码） |
+| `install-autostart.py` | 注册/移除开机自启（HKCU Run），并可直接拉起守护 |
 | `patch-app.py` | 生成/还原汉化副本，等长补丁 |
-| `inject.py` | 注入器，常驻并跟随新窗口，含单实例锁与版本戳热更新 |
+| `inject.py` | 注入器，守护模式常驻，含单实例锁与版本戳热更新 |
 | `cdp.py` | 零依赖 CDP/WebSocket 客户端（仅标准库） |
 | `engine-app.js` | 页面内翻译引擎与动态模板规则 |
 | `dict.json` | 合并后的词典（生成物） |
 | `build-dict.py` | 词典构建脚本，含客户端专属词条 |
-| `test-offline.js` | 离线自测（97 项） |
+| `test-offline.js` | 离线自测（115 项） |
 | `verify.py` | 运行时覆盖率自检 |
 | `collect-strings.py` | 文案采集工具（遍历标签页导出真实文本） |
 | `work/live-by-tab.json` | 各标签页真实文案快照，改词条时的参考 |

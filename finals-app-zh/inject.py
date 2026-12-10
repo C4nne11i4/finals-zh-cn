@@ -7,11 +7,12 @@ finals.id Companion App 汉化注入器
   1. 连接汉化副本开放的本地调试端口（127.0.0.1:9222）
   2. 把词典（dict.json）与引擎（engine-app.js）注入到每一个 WebView2 页面
   3. 通过 Page.addScriptToEvaluateOnNewDocument 保证页面重载后依然生效
-  4. 常驻运行，应用新开窗口会自动补注入；应用退出后自动结束
+  4. 守护模式：常驻等待端口出现，客户端任意次启动 / 重启 / 刷新都会自动补注入
 
 用法
-  pythonw inject.py        后台常驻（启动器使用）
-  python inject.py --once  仅注入一次，便于排查
+  pythonw inject.py          守护模式（开机自启，无窗口常驻）
+  python  inject.py --once   仅注入一次，便于排查
+  python  inject.py --force  忽略单实例锁与版本戳，强制重注入
 """
 
 import hashlib
@@ -30,9 +31,13 @@ LOG = os.path.join(HERE, "inject.log")
 
 STATE = {"injected": {}}
 
-# 单实例锁：用本地端口占用判断，避免启动器被点两次后重复注入
+# 单实例锁：用本地端口占用判断，避免守护进程被重复拉起
 LOCK_PORT = 9321
 _lock_sock = None
+
+# 守护模式参数
+BEAT = 300      # 心跳日志间隔（秒）
+POLL = 2.0      # 轮询间隔（秒）
 
 
 def acquire_lock():
@@ -51,7 +56,7 @@ def log(msg):
     """写入日志文件；控制台只输出 ASCII，避免终端编码问题"""
     try:
         with open(LOG, "a", encoding="utf-8") as f:
-            f.write("[%s] %s\n" % (time.strftime("%H:%M:%S"), msg))
+            f.write("[%s] %s\n" % (time.strftime("%m-%d %H:%M:%S"), msg))
     except Exception:
         pass
 
@@ -88,49 +93,70 @@ def inject_into(target, source):
         ws.close()
 
 
+def inject_round(source, force=False):
+    """扫描一次所有页面。返回注入数量；端口不可达返回 -1"""
+    pages = cdp.list_pages(PORT)
+    if not pages:
+        return -1
+    rev = hashlib.sha1(source.encode("utf-8")).hexdigest()[:12]
+    done = 0
+    for t in pages:
+        tid = t.get("id")
+        if STATE["injected"].get(tid) == rev and not force:
+            continue
+        try:
+            inject_into(t, source)
+            STATE["injected"][tid] = rev
+            log("已注入 %s (%s)" % (str(tid)[:12], (t.get("url") or "")[:40]))
+            done += 1
+        except Exception as e:
+            log("注入失败 %s：%s" % (str(tid)[:12], e))
+    return done
+
+
 def main():
     once = "--once" in sys.argv
-    if not acquire_lock() and "--force" not in sys.argv:
+    force = "--force" in sys.argv
+
+    if not acquire_lock() and not force:
         log("已有注入器在运行，本实例退出")
+        print("already running")
         return 0
+
     source = build_source()
-    size_kb = len(source.encode("utf-8")) / 1024.0
-    log("注入源大小 %.1f KB" % size_kb)
-    print("injection payload: %.1f KB" % size_kb)
+    rev = hashlib.sha1(source.encode("utf-8")).hexdigest()[:12]
+    log("注入源 %.1f KB，版本 %s，模式 %s" % (
+        len(source.encode("utf-8")) / 1024.0, rev, "单次" if once else "守护"))
+    print("payload %.1f KB rev %s" % (len(source.encode("utf-8")) / 1024.0, rev))
 
-    if not cdp.wait_for_port(PORT, timeout=40):
-        log("未发现调试端口，客户端可能未启动或未打补丁")
-        print("no debugging port; abort")
-        return 2
+    if once:
+        if not cdp.wait_for_port(PORT, timeout=20):
+            log("未发现调试端口，客户端可能未启动或未打补丁")
+            print("no port")
+            return 2
+        inject_round(source, force)
+        return 0
 
-    idle_rounds = 0
+    # 守护模式：端口出现即注入；客户端关闭不退出，等待下一次启动
+    was_up = None
+    last_beat = time.time()
     while True:
-        pages = cdp.list_pages(PORT)
-        if not pages:
-            idle_rounds += 1
-            if idle_rounds >= 15 or once:
-                log("页面消失，退出")
-                return 0
-            time.sleep(2)
-            continue
-        idle_rounds = 0
+        n = inject_round(source, force)
+        if n < 0:
+            if was_up is not False:
+                log("客户端未运行（或未打补丁），等待中")
+                was_up = False
+        else:
+            was_up = True
+            if n:
+                print("injected %d" % n)
 
-        rev = hashlib.sha1(source.encode("utf-8")).hexdigest()[:12]
-        for t in pages:
-            tid = t.get("id")
-            if STATE["injected"].get(tid) == rev and "--force" not in sys.argv:
-                continue
-            try:
-                inject_into(t, source)
-                STATE["injected"][tid] = rev
-                log("已注入 %s (%s)" % (tid[:12], (t.get("url") or "")[:40]))
-                print("injected %s" % tid[:12])
-            except Exception as e:
-                log("注入失败 %s：%s" % (str(tid)[:12], e))
+        if time.time() - last_beat >= BEAT:
+            last_beat = time.time()
+            log("守护中：端口%s，已记录目标 %d 个" % (
+                "可用" if was_up else "未开", len(STATE["injected"])))
 
-        if once:
-            return 0
-        time.sleep(2)
+        time.sleep(POLL)
 
 
 if __name__ == "__main__":

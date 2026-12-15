@@ -17,6 +17,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.join(HERE, "base-dict.json")
+EXTRA = os.path.join(HERE, "dict-270.json")
 OUT = os.path.join(HERE, "dict.json")
 
 # ---------------------------------------------------------------------------
@@ -404,11 +405,24 @@ def load_base_dict():
         return json.load(f)
 
 
+def load_extra_dict():
+    """读取 v2.7.0 新增界面词表（dict-270.json，纯数据）"""
+    if not os.path.exists(EXTRA):
+        return {}
+    with open(EXTRA, encoding="utf-8") as f:
+        return json.load(f)
+
+
 def main():
     base = load_base_dict()
+    extra = load_extra_dict()
     merged = dict(base)
     added = 0
     for k, v in APP_DICT.items():
+        if k not in merged:
+            added += 1
+        merged[k] = v
+    for k, v in extra.items():
         if k not in merged:
             added += 1
         merged[k] = v
@@ -417,7 +431,7 @@ def main():
         json.dump(merged, f, ensure_ascii=False, indent=1, sort_keys=True)
 
     print("基础词表 : %d" % len(base))
-    print("客户端条目: %d" % added)
+    print("客户端条目: %d" % (len(APP_DICT) + len(extra)))
     print("合并总计 : %d" % len(merged))
     print("输出     : %s" % OUT)
     return 0

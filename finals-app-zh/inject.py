@@ -76,7 +76,9 @@ def build_source():
     source = head + engine
     # 版本戳：词典/规则变化时触发已注入页面重新安装
     rev = hashlib.sha1(source.encode("utf-8")).hexdigest()[:12]
-    return "window.__FZ_REV__ = %r;\n" % rev + source
+    # 返回的 rev 必须与页面里写入的 window.__FZ_REV__ 完全一致，
+    # 否则守护进程每轮都会误判「页面版本不符」而反复重注。
+    return "window.__FZ_REV__ = %r;\n" % rev + source, rev
 
 
 def inject_into(target, source):
@@ -93,24 +95,40 @@ def inject_into(target, source):
         ws.close()
 
 
-def inject_round(source, force=False):
-    """扫描一次所有页面。返回注入数量；端口不可达返回 -1"""
+def inject_round(source, rev, force=False):
+    """扫描一次所有页面。返回注入数量（含页面重载后补注入）；端口不可达返回 -1"""
     pages = cdp.list_pages(PORT)
     if not pages:
         return -1
-    rev = hashlib.sha1(source.encode("utf-8")).hexdigest()[:12]
     done = 0
     for t in pages:
         tid = t.get("id")
-        if STATE["injected"].get(tid) == rev and not force:
-            continue
+        ws = None
         try:
-            inject_into(t, source)
+            ws = cdp.WS(t["webSocketDebuggerUrl"], timeout=10)
+            # 不能只信内存里的 STATE：页面刷新 / 重载后脚本与版本戳都会清空，
+            # Page.addScriptToEvaluateOnNewDocument 也随 CDP 连接关闭而失效，
+            # 所以每轮直接检查页面里的实际版本戳，缺了就补注入。
+            cur = ws.evaluate("window.__FZ_INSTALLED_REV__ || null", timeout=6)
+            if cur == rev and not force:
+                STATE["injected"][tid] = rev
+                continue
+            try:
+                ws.call("Runtime.enable", timeout=8)
+                ws.call("Page.enable", timeout=8)
+                ws.call("Page.addScriptToEvaluateOnNewDocument", {"source": source}, timeout=8)
+            except Exception as e:
+                log("Page 域不可用（不影响当前注入）：%s" % e)
+            ws.evaluate(source)
             STATE["injected"][tid] = rev
             log("已注入 %s (%s)" % (str(tid)[:12], (t.get("url") or "")[:40]))
             done += 1
         except Exception as e:
+            STATE["injected"].pop(tid, None)
             log("注入失败 %s：%s" % (str(tid)[:12], e))
+        finally:
+            if ws is not None:
+                ws.close()
     return done
 
 
@@ -123,8 +141,7 @@ def main():
         print("already running")
         return 0
 
-    source = build_source()
-    rev = hashlib.sha1(source.encode("utf-8")).hexdigest()[:12]
+    source, rev = build_source()
     log("注入源 %.1f KB，版本 %s，模式 %s" % (
         len(source.encode("utf-8")) / 1024.0, rev, "单次" if once else "守护"))
     print("payload %.1f KB rev %s" % (len(source.encode("utf-8")) / 1024.0, rev))
@@ -134,14 +151,22 @@ def main():
             log("未发现调试端口，客户端可能未启动或未打补丁")
             print("no port")
             return 2
-        inject_round(source, force)
+        inject_round(source, rev, force)
         return 0
 
     # 守护模式：端口出现即注入；客户端关闭不退出，等待下一次启动
+    # 源文件变更（改了引擎或词典）时自动热重载，不必重启守护进程
     was_up = None
     last_beat = time.time()
+    first = True
     while True:
-        n = inject_round(source, force)
+        latest, lrev = build_source()
+        if latest != source:
+            source, rev = latest, lrev
+            log("源文件已变更，新版本 %s（%.1f KB）" % (rev, len(source.encode("utf-8")) / 1024.0))
+            print("reloaded rev %s" % rev)
+        n = inject_round(source, rev, force and first)
+        first = False
         if n < 0:
             if was_up is not False:
                 log("客户端未运行（或未打补丁），等待中")

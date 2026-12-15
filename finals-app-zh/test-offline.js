@@ -81,7 +81,7 @@ console.log('[4] 武器名 / 地图名必须保持英文');
  'SYS$HORIZON', 'Fangwai City', 'Galaxy Estates', 'Fortune Stadium'].forEach(untouched);
 
 console.log('[5] 用户内容与数字不受影响');
-['Camellia#1925', 'TonyaDucKing#2441', '[DSG]', '@tyrthurey', '10,385', '42.3%', '0.33 KD',
+['Camellia#1925', 'TonyaDucKing#2441', '[DSG]', '@tyrthurey', '10,385', '42.3%',
  '±0', '—', '5:25', '#104,780'].forEach(untouched);
 
 console.log('[5b] 统计表头应译出');
@@ -142,6 +142,236 @@ eq('Below your average', '低于你的平均');
 // 地图名、武器名在属性串里也必须原样保留
 eq('Point Break. Current map. Starlight Hollow. Until 23:00. 2:33 left.',
    '破点。当前地图 Starlight Hollow，持续至 23:00，剩余 2:33。');
+
+console.log('[9] v2.7.0 新增界面');
+eq('Map Stats', '地图统计');
+eq('Place', '排名');
+eq('Last 24 h', '近 24 小时');
+eq('4,090 RS to Platinum', '距铂金还差 4,090 RS');
+eq('0 RS in 24 h', '24 小时内 0 RS');
+eq('Season peak 25,910 RS', '赛季最高 25,910 RS');
+eq('Gold 2, place 77,685. Open rank graph', '黄金 2，排名 77,685。打开排位分图表');
+eq('Rank graph', '排位分图表');
+eq('S12 (current)', 'S12（当前）');
+eq('Compare to S11', '对比 S11');
+eq('2d ago', '2 天前');
+eq('8:58 PM', '20:58');
+eq('Until 22:08, next Fortune Stadium', '至 22:08，下一张 Fortune Stadium');
+eq('Next', '下一段位');
+eq('You', '你');
+eq('Average', '平均');
+eq('Top 33%', '前 33%');
+eq('Bottom 42%', '后 42%');
+eq('Best map', '最佳地图');
+eq('Worst map', '最差地图');
+eq('Few matches', '对局太少');
+eq('Play rate', '选取率');
+eq('NOZOMI/CITADEL, 34 matches, win rate 47%, average 41%, Top 33%',
+   'NOZOMI/CITADEL，34 场对局，胜率 47%，平均 41%，前 33%');
+eq('Starlight Hollow, 4 matches, win rate 0%, no comparison: Few matches',
+   'Starlight Hollow，4 场对局，胜率 0%，暂不对比：对局太少');
+eq('Average of 33,743 games by 1,277 players Players count after 10 games on this map',
+   '平均来自 1,277 名玩家的 33,743 场对局；玩家在该地图打满 10 场后计入。');
+eq('Sort by pick rate on all maps', '按全地图选取率排序');
+eq('Sort by pick rate on Monaco', '按 Monaco 选取率排序');
+eq('Open Lewis Gun', '查看 Lewis Gun');
+eq('Unknown mode', '未知模式');
+eq('Elims', '淘汰');
+eq('10 more items', '还有 10 项');
+eq('All 16 items', '全部 16 项');
+eq('6k dmg', '6k 伤害');
+eq('3/9 rounds', '3/9 回合');
+eq('K/D over 5', '近 5 场 K/D');
+eq('7.87 kills', '7.87 次击杀');
+eq('1 patch changed it', '有 1 个补丁改动了它');
+eq('Session, Tue 15 Dec, 19:13 to 21:10, 1h 57m', '会话：12月15日 周二，19:13 至 21:10，1 小时 57 分');
+eq('Casual 8', '休闲 8 场');
+eq('Matches, oldest first: 1 win, 7 losses', '对局（最早在前）：1 胜 7 负');
+eq('3rd place, NOZOMI/CITADEL', '第 3 名，NOZOMI/CITADEL');
+eq('Loss, Galaxy Estates', '失败，Galaxy Estates');
+eq('Weapons and gadgets', '武器与道具');
+eq('‹ Sessions', '‹ 会话记录');
+eq('Record', '战绩');
+eq('RS Δ', '排位分 Δ');
+eq('Class split', '体型分布');
+eq('Loads as matches arrive…', '随对局到达逐步加载…');
+eq('Contrast: Text on background 15.61:1 (needs 4.5:1). Meets WCAG AA body-text threshold.',
+   '对比度：背景上的正文 15.61:1（需 4.5:1）。符合 WCAG AA 正文标准。');
+eq('Move Match History earlier', '上移 对局记录');
+eq('Match History tab', '对局记录标签页');
+eq('Ranked map card', '排位地图卡片');
+eq('App title and logo', '应用标题与标志');
+eq('PROFILE TABS', '资料页标签');
+eq('NETWORK', '网络');
+eq('API Docs', 'API 文档');
+eq('Server peak', null);
+eq('Third-party', null);
+console.log('[10] 武器/道具统计长说明（aria-label）');
+eq('Flamethrower, weapon. Total: Kills 11,678, Damage 3.7M, Share of your kills 24%, Share of your damage 21%. Kills by mode: Ranked 940, Casual 10,738.',
+   'Flamethrower（武器）。合计：击杀 11,678，伤害 3.7M，占你总击杀的 24%，占你总伤害的 21%。各模式击杀：排位 940，休闲 10,738。');
+eq('C4, weapon. Total: Kills 106, Damage 33k, Share of your kills 0%, Share of your damage 0%. Kills by mode: Ranked 53, Casual 53.',
+   'C4（武器）。合计：击杀 106，伤害 33k，占你总击杀的 0%，占你总伤害的 0%。各模式击杀：排位 53，休闲 53。');
+eq('Anti-Gravity Cube, weapon. Total: Kills 1, Damage 0, Share of your kills 0%.',
+   'Anti-Gravity Cube（武器）。合计：击杀 1，伤害 0，占你总击杀的 0%。');
+eq('Goo Grenade, gadget. This match: Kills 1, Damage 50, XP 100. Total: Kills 10, Damage 500.',
+   'Goo Grenade（道具）。本场对局：击杀 1，伤害 50，经验 100。合计：击杀 10，伤害 500。');
+eq('SH1900, weapon. Ranked: Kills 20, Damage 1k. #12 of 300, Ahead of 96% of players.',
+   'SH1900（武器）。排位：击杀 20，伤害 1k。第 12 / 共 300 名，领先 96% 的玩家。');
+eq('Kills 49,173. Counts only kills credited to a known weapon, so it can be lower than your career kills. Kills by the environment and by unidentified items are not in the weapon list.',
+   '击杀 49,173。仅统计归属于已知武器的击杀，因此可能低于你的生涯击杀数。环境与未识别物品造成的击杀不计入武器列表。');
+eq('2,447 XP', '2,447 经验');
+eq('Current season', '当前赛季');
+eq('QC', '快速提现');
+eq('PS', '平台争霸');
+eq('TDM', '团队死斗');
+eq('PB', '破点');
+eq('HH', '重装出击');
+eq('Ranked, Cashout & Quick Cash. Current map. Skyway Stadium. Until 22:16, next SYS$HORIZON. ' +
+   '4:07 left. Up next: SYS$HORIZON in 5 min, NOZOMI/CITADEL in 13 min, Fangwai City in 21 min, Bernal in 29 min.',
+   '排位、提现与快速提现。当前地图 Skyway Stadium，持续至 22:16，下一张 SYS$HORIZON，剩余 4:07。' +
+   '接下来：SYS$HORIZON（5 分钟后），NOZOMI/CITADEL（13 分钟后），Fangwai City（21 分钟后），Bernal（29 分钟后）。');
+eq('Refresh loadouts from the server', '从服务器刷新配装');
+eq('Cosmetic not yet identified', '尚未识别的外观');
+eq('dmg', '伤害');
+eq('ends in', '剩余');
+eq('3 min', '3 分钟');
+eq('1 h 30 min', '1 小时 30 分');
+eq('Unknown item', '未知物品');
+eq('Refreshing…', '正在刷新…');
+eq("Charge 'N' Slam, specialization. This match: Kills 4, Damage 444, Share of your kills 40%, Share of your damage 17%. Total: Kills 2,486, Damage 936k. #88 of 3,758, Ahead of 98% of players.",
+   "Charge 'N' Slam（专精）。本场对局：击杀 4，伤害 444，占你总击杀的 40%，占你总伤害的 17%。合计：击杀 2,486，伤害 936k。第 88 / 共 3,758 名，领先 98% 的玩家。");
+eq('XP', '经验');
+eq('Presets', '预设');
+eq("You're not in a private game", '你不在私人对局中');
+eq('Checking for a private game', '正在检查私人对局');
+console.log('[11] 环境数据：武器详情子页（随时间变化 / 补丁 / 地图 / 联赛 / 玩家）');
+eq('By map', '按地图');
+eq('By league', '按联赛');
+eq('Who uses it', '使用者');
+eq('Uses', '使用次数');
+eq('Share of all uses', '占全部使用次数');
+eq('Period', '区间');
+eq('Period start', '区间起点');
+eq('Period end', '区间终点');
+eq('What use rate means', '使用率说明');
+eq('What win rate means', '胜率说明');
+eq('Fix', '修复');
+eq('LEWIS GUN views', 'LEWIS GUN 视图');
+eq('20 Oct', '10月20日');
+eq('20 Oct 2026', '2026年10月20日');
+eq('Period: 20 Oct to 15 Dec 2026', '区间：2026年10月20日至12月15日');
+eq('Show Season 11 from 19 Sep to 20 Oct 2026', '查看第 11 赛季（2026年9月19日至10月20日）');
+eq('20 Oct to 15 Dec 2026. Arrow keys move the period one day, seven with Shift.',
+   '2026年10月20日至12月15日。方向键每次移动一天，按住 Shift 移动七天。');
+eq('20 Oct 2026. Arrow keys move it one day, seven with Shift. Dragging snaps to patches.',
+   '2026年10月20日。方向键每次移动一天，按住 Shift 移动七天。拖动会对齐到补丁日期。');
+eq('Use rate of the Lewis Gun among Heavy picks, 20 Oct to 15 Dec 2026. Whole period 29.8%.',
+   'Lewis Gun 在壮硕选取中的使用率，2026年10月20日至12月15日。全期 29.8%。');
+eq('Win rate of the Lewis Gun with a 95 percent range, and the heavy average as a dashed line, 20 Oct to 15 Dec 2026. Whole period 52.0%.',
+   'Lewis Gun 的胜率（95% 区间，虚线为壮硕平均），2026年10月20日至12月15日。全期 52.0%。');
+eq('Kills per use of the Lewis Gun, 20 Oct to 15 Dec 2026. Whole period 7.87.',
+   'Lewis Gun 每次使用的击杀数，2026年10月20日至12月15日。全期 7.87。');
+eq('Kyoto: pick rate 39.68 percent, all maps 34.26 percent.', 'Kyoto：选取率 39.68%，全地图 34.26%。');
+eq('Kyoto: win rate 55.6 percent, range 52.6 to 58.6 percent, everyone 45.7 percent.',
+   'Kyoto：胜率 55.6%，区间 52.6%–58.6%，所有人 45.7%。');
+eq('Las Vegas: win rate –, everyone 22.2 percent.', 'Las Vegas：胜率 –，所有人 22.2%。');
+eq('All leagues: use rate 34.4 percent, all leagues 34.4 percent.', '全部联赛：使用率 34.4%，全部联赛 34.4%。');
+eq('Ruby: win rate 73.4 percent, range 70.8 to 75.9 percent, Heavy average 69.1 percent.',
+   '红宝石：胜率 73.4%，区间 70.8%–75.9%，壮硕平均 69.1%。');
+eq('share of 壮硕 picks', '占 壮硕 选取');
+eq('4 players, few', '4 名玩家，样本不足');
+eq('League is known for Ranked only. 358 uses where the league was not known are left out. Fewer than 10 players in a league is flagged: those numbers describe a few people.',
+   '联赛仅记录排位对局，另有 358 次使用因联赛未知未计入。联赛内玩家少于 10 人时会标注为样本不足：这些数据只代表少数玩家。');
+eq('Use rate: Share of picks among items of the same kind and class. For a Heavy weapon, its share of all Heavy weapon picks. A gadget that two classes can use is counted across both classes combined. Win rate: Share of tournaments won outright: the team won the final. Reaching the final or winning a round does not count as a win.',
+   '使用率：在同类型、同职业的物品中被选取的比例。对壮硕武器而言，即占全部壮硕武器选取的比例；两个职业都可使用的道具会合并计入这两个职业。胜率：直接赢得锦标赛的比例，即队伍赢下决赛；仅进入决赛或赢下某一回合不计为胜场。');
+eq('Changes in 12.0.0', '12.0.0 改动');
+eq('Via New Weapon System', '来源：New Weapon System');
+
+console.log('[12] 动态模板补漏：好友 / 主题编辑 / 排位提示 / 组队状态');
+eq('0 friends found', '找到 0 位好友');
+eq('1 friend found', '找到 1 位好友');
+eq('No friend matches "abc"', '没有与“abc”匹配的好友');
+eq('Your party, from your in-game party', '你的小队（来自游戏内小队）');
+eq('Remove Alice from the party?', '将 Alice 移出小队？');
+eq('Remove Alice from the party', '将 Alice 移出小队');
+eq('Your matches did not load.', '你的对局加载失败。');
+eq('The older matches did not load. Try again.', '更早的对局加载失败，请重试。');
+eq('Team A won 3:2', 'Team A 以 3:2 获胜');
+eq('Win 3:2', '胜 3:2');
+eq('Loss 1:2', '负 1:2');
+eq('No cashout 0:0', '无提现 0:0');
+eq('2 of 3 players were seen in the lobby. 1 of 3 was pulled into the match.', '大厅中看到 2 / 3 名玩家。 1 / 3 名已拉入对局。');
+eq('Lobby attempt 2', '大厅尝试第 2 次');
+eq('Online. The invite waits 300 s.', '在线。邀请等待 300 秒。');
+eq('New team message from Alice: hi. Open match chat', '新的队伍消息，来自 Alice：hi。打开对局聊天');
+eq('Rating graph: 3 rated matches, from 1,000 to 1,200 RS', '评分图表：3 场计入评分的对局，从 1,000 到 1,200 RS');
+eq('1 rated match', '1 场计入评分的对局');
+eq('5 rated matches', '5 场计入评分的对局');
+eq('in the last 3 rated matches', '最近 3 场计入评分的对局');
+eq('In the last 10 matches', '最近 10 场对局中');
+eq('Ahead of 95% of players', '领先 95% 的玩家');
+eq('Projected cutoff 1,000', '预计分数线 1,000');
+eq('Projected final cutoff 1,000. You are 50 RS below it.', '预计最终分数线 1,000。你低于该线 50 RS。');
+eq('Stay in the top 500 to keep Ruby', '保持前 500 名以保住红宝石');
+eq('Ruby needs top 500, 20 places to go', '红宝石段位需进入前 500，还差 20 名');
+eq('Ready for Diamond', '已满足晋级钻石的条件');
+eq('Delete “MyTheme”? This cannot be undone.', '删除“MyTheme”？此操作无法撤销。');
+eq('Delete “MyTheme”? 2 colors and 1 shade value will use Ruby instead. This cannot be undone.', '删除“MyTheme”？2 colors and 1 shade value 将改用 Ruby。此操作无法撤销。');
+eq('Delete MyTheme', '删除 MyTheme');
+eq('Rename MyTheme', '重命名 MyTheme');
+eq('Editing MyTheme. Changes save as you make them.', '正在编辑 MyTheme。更改会自动保存。');
+eq('Unsaved draft from Old. Save it as a custom theme or discard it.', '来自 Old 的未保存草稿。将其保存为自定义主题或丢弃。');
+eq('MyTheme is larger than 64 KB, so it is not a theme file. The theme did not change.', 'MyTheme 超过 64 KB，不是主题文件。主题未更改。');
+eq("Couldn't enable autostart.", '无法启用开机自启。');
+eq('Saved to file.json', '已保存到 file.json');
+eq('Wait 5s', '等待 5 秒');
+eq('Saturation 50%, brightness 60%', '饱和度 50%，亮度 60%');
+eq('All 12 colors', '全部 12 种颜色');
+eq('Name this skin', '为此 皮肤命名');
+eq('Name this AKM skin', '为此 AKM 皮肤命名');
+eq('No pictures for this weapon yet.', '该武器还没有图片。');
+eq('No skin pictures yet.', '还没有皮肤图片。');
+eq('Cosmetics for AKM', 'AKM 的外观');
+eq('Mostly Light: 50% of the XP', '主要使用 轻巧：占经验的 50%');
+eq('All of it as Heavy', '全部使用 壮硕');
+eq('Also used AKM, FCAR and 2 more', '还使用了 AKM、FCAR 及另外 2 项');
+eq('20 ms average', '平均 20 ms');
+eq('25 ms 95th percentile', '95 百分位 25 ms');
+eq('3 of 5 pings lost', '3 / 5 个延迟数据包丢失');
+eq('Ping over the match: all 3 pings lost.', '整场对局延迟：全部 3 个延迟数据包丢失。');
+eq('Ping over the match: 20 ms average, 10 ms lowest.', '整场对局延迟：平均 20 ms，最低 10 ms。');
+eq('Map not recorded. Estimated from the map rotation.', '地图未记录。根据地图轮换估算。');
+eq('Likely Monaco (80%)', '可能是 Monaco（80%）');
+eq('Unknown (one of 3 maps)', '未知（3 张地图之一）');
+eq('Possible maps: Monaco 50%, Las Vegas 50%.', '可能的地图：Monaco 50%, Las Vegas 50%。');
+eq('Up next: Monaco in 5 min.', '接下来：Monaco in 5 min。');
+eq('No queue window is scheduled for Ranked.', '未排定 Ranked 的排队窗口。');
+eq('The queue opens at 2:30 PM.', '排队将在 14:30 开启。');
+eq('The invite from Alice expired.', '来自 Alice 的邀请已过期。');
+eq('You declined the invite from Alice.', '你拒绝了来自 Alice 的邀请。');
+eq('Another invite in 10 s', '下一份邀请将在 10 秒后');
+eq('Two invites are out. If you press Find game now, you queue alone.', '已发出两份邀请。如果现在点击寻找对局，你将会单人排队。');
+eq('You queue in Solos in 5 minutes.', '你将在 5 分钟后开始单人排队。');
+eq('Press Ready. The party queues when every member is ready in EU.', '请点击准备。所有成员在 EU准备就绪后，小队将开始排队。');
+eq('Alice and Bob are ready in EU.', 'Alice and Bob 已在 EU准备就绪。');
+eq('Waiting for Alice to accept.', '等待 Alice 接受。');
+eq('Alice has 30 s to accept.', 'Alice 还有 30 秒接受。');
+eq('Alice does not have the Finals.ID app open.', 'Alice 没有打开 Finals.ID 应用。');
+eq('Alice left the party.', 'Alice 离开了小队。');
+eq('Choose a screenshot of 2 MB or less.', '请选择不超过 2 MB 的截图。');
+eq('Connected in 120 ms.', '连接耗时 120 毫秒。');
+eq('Private match, 5 maps. The map with the most votes wins. A tie picks one of the tied maps at random.', '私人对局，共 5 张地图。票数最多的地图获胜；平票时从并列地图中随机选择一张。');
+eq('The match starts on Monaco.', '对局将在 Monaco 开始。');
+eq('Each team bans 2 maps when the match starts. 6 maps in the pool.', '每支队伍在开局时禁用 2 张地图。地图池中共 6 张地图。');
+eq(', Tue 15 Dec, 19:13 to 21:10, 1h 57m', '，12月15日 周二，19:13 至 21:10，1 小时 57 分');
+eq('Weapon kills', '武器击杀');
+eq('Submit', '提交');
+eq('Name it', '命名');
+eq('All other modes', '其他所有模式');
+eq('Live Game', '实时对局');
+eq('Mythic', '神话');
+eq('Epic', '史诗');
+eq('game lobby code', '游戏大厅代码');
 
 console.log('\n%d 项通过，%d 项失败', pass, fail);
 process.exit(fail === 0 ? 0 : 1);

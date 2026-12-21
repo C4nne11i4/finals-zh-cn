@@ -36,6 +36,21 @@
   /* ------------------------- 日期与时长工具 ------------------------- */
   var MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Oct: 10, Nov: 11, Dec: 12 };
   var MON = '(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
+  var FULL_MONTHS = { January: 1, February: 2, March: 3, April: 4, May: 5, June: 6, July: 7, August: 8,
+                      September: 9, October: 10, November: 11, December: 12 };
+  var WEEKDAYS = { Sunday: '周日', Monday: '周一', Tuesday: '周二', Wednesday: '周三',
+                   Thursday: '周四', Friday: '周五', Saturday: '周六' };
+  function zhWeekday(w) { return WEEKDAYS[w] || w; }
+  // "on Monday 22" / "on Monday 22 Dec" / "on December 22"（v2.8 排队时间后缀）
+  function zhOnDate(w1, d, mon) {
+    var dd = parseInt(d, 10);
+    if (mon) {
+      if (FULL_MONTHS[w1]) return FULL_MONTHS[w1] + '月' + dd + '日';
+      return MONTHS[mon] + '月' + dd + '日 ' + zhWeekday(w1);
+    }
+    if (FULL_MONTHS[w1]) return FULL_MONTHS[w1] + '月' + dd + '日';
+    return zhWeekday(w1) + ' ' + dd + '日';
+  }
 
   function fmtDate(d, m, y) {
     return y ? y + '年' + MONTHS[m] + '月' + parseInt(d, 10) + '日'
@@ -70,14 +85,30 @@
   }
   function zhTime(s) {
     var t = String(s), m;
-    m = /^(\d{1,2}):(\d{2}) (AM|PM)$/.exec(t);
-    if (m) return to24h(m[1], m[2], m[3]);
+    // "8:40 PM" / "8:40 PM tomorrow" / "8:40 PM on Monday 22 Dec"
+    m = /^(\d{1,2}):(\d{2}) (AM|PM)(?: (tomorrow)| on ([A-Z][a-z]+) (\d{1,2})(?: ([A-Z][a-z]{2}))?)?$/.exec(t);
+    if (m) {
+      var hm = to24h(m[1], m[2], m[3]);
+      if (m[4]) return '明天 ' + hm;
+      if (m[5]) return zhOnDate(m[5], m[6], m[7]) + ' ' + hm;
+      return hm;
+    }
+    m = /^(\d{1,2}):(\d{2})$/.exec(t);
+    if (m) return t;
     m = /^([A-Z][a-z]{2}) (\d{1,2}), (\d{1,2}):(\d{2}) (AM|PM)$/.exec(t);
     if (m) return MONTHS[m[1]] + '月' + parseInt(m[2], 10) + '日 ' + to24h(m[3], m[4], m[5]);
+    // "tomorrow at 8:40 PM" / "in 2 hours at 8:40 PM" / "on Monday 22 at 8:40 PM"
+    m = /^tomorrow at (.+)$/.exec(t);
+    if (m) return '明天 ' + zhTime(m[1]);
+    m = /^in (.+?) at (.+)$/.exec(t);
+    if (m) return zhDur(m[1]) + '后 ' + zhTime(m[2]);
+    m = /^on ([A-Z][a-z]+) (\d{1,2})(?: ([A-Z][a-z]{2}))? at (.+)$/.exec(t);
+    if (m) return zhOnDate(m[1], m[2], m[3]) + ' ' + zhTime(m[4]);
     if (/^[A-Z][a-z]{2} \d{1,2}$/.test(t)) {
       var r = localizeDateTail(t);
       if (r) return r;
     }
+    if (/^in /.test(t)) return zhDur(t.replace(/^in /, '')) + '后';
     return zhDur(t);
   }
   function zhEmbed(s) {
@@ -104,7 +135,108 @@
   };
 
   /* ------------------------- 正则模板 ------------------------- */
+  function zhRegion(s) {
+    var r = zhEmbed(s);
+    return r === null ? s : r;
+  }
+  function zhNames(s) {
+    return zhRegion(s).replace(/\bA player\b/g, '某玩家');
+  }
+
   var RULES = [
+    /* ================= v2.8.0 新增 / 修正 ================= */
+    // ---- 排队窗口 / 地区 ----
+    [/^Open now until (.+)$/, function (t) { return '现在开放至 ' + zhTime(t); }],
+    [/^(Solos|Trios|Queue|The queue) closed$/, function (w) { return (w === 'The queue' ? '排队' : zhRegion(w)) + '已关闭'; }],
+    [/^The queue opens soon$/, '排队即将开放'],
+    [/^(.+) opens soon$/, function (w) { return zhRegion(w) + '即将开放'; }],
+    [/^The queue opens at (.+?)(?: (tomorrow|on [A-Z][a-z]+ \d{1,2}(?: [A-Z][a-z]{2})?))?\.$/, function (t, suf) {
+      return '排队将在 ' + (suf ? zhTime(t + ' ' + suf) : zhTime(t)) + ' 开启。';
+    }],
+    [/^The queue is going to open at (.+?)(?: (tomorrow|on [A-Z][a-z]+ \d{1,2}(?: [A-Z][a-z]{2})?))?\.$/, function (t, suf) {
+      return '排队将在 ' + (suf ? zhTime(t + ' ' + suf) : zhTime(t)) + ' 开启。';
+    }],
+    [/^(.+) opens at (.+?)(?: (tomorrow|on [A-Z][a-z]+ \d{1,2}(?: [A-Z][a-z]{2})?))?\.$/, function (w, t, suf) {
+      return zhRegion(w) + '将于' + (suf ? zhTime(t + ' ' + suf) : zhTime(t)) + '开放。';
+    }],
+    [/^Next queue window starts at (.+?)(?: (tomorrow|on [A-Z][a-z]+ \d{1,2}(?: [A-Z][a-z]{2})?))?\.$/, function (t, suf) {
+      return '下一个排队窗口将于' + (suf ? zhTime(t + ' ' + suf) : zhTime(t)) + '开始。';
+    }],
+    [/^The next (Solos |Trios |)queue window opens (.+)\.$/, function (q, t) {
+      return '下一个' + (q ? zhRegion(q.trim()) : '') + '排队窗口将于' + zhTime(t) + '开启。';
+    }],
+    [/^(Solos|Trios) in (.+)$/, function (q, r) { return zhRegion(q) + '（' + zhRegion(r) + '）'; }],
+    [/^Coming (Solos |Trios |)queue windows in (.+)$/, function (q, r) {
+      return '即将到来的' + (q ? zhRegion(q.trim()) : '') + '排队窗口（' + zhRegion(r) + '）';
+    }],
+    [/^No queue window is scheduled for (.+)\.$/, function (q) { return '未排定' + zhRegion(q) + '的排队窗口。'; }],
+    [/^(.+) has no queue windows in (.+) now\. New windows show here\.$/, function (w, r) {
+      return zhRegion(w) + '目前在 ' + zhRegion(r) + ' 没有排队窗口。新窗口会显示在这里。';
+    }],
+    [/^(.+) has no queue windows now\. New windows show here\.$/, function (w) {
+      return zhRegion(w) + '目前没有排队窗口。新窗口会显示在这里。';
+    }],
+    [/^(.+) closes in (.+)$/, function (w, d) { return zhRegion(w) + '将在 ' + zhDur(d) + '后关闭'; }],
+    [/^(.+) is open until (.+)\. You can queue there by changing your region, but beware of ping issues\.$/, function (r, t) {
+      return zhRegion(r) + ' 开放至 ' + zhTime(t) + '。你可以切换地区前往排队，但请注意网络延迟问题。';
+    }],
+    [/^(.+) is open\. You can queue there by changing your region, but beware of ping issues\.$/, function (r) {
+      return zhRegion(r) + ' 已开放。你可以切换地区前往排队，但请注意网络延迟问题。';
+    }],
+    [/^(.+) open until (.+)$/, function (w, t) { return zhRegion(w) + ' 开放至 ' + zhTime(t); }],
+    [/^(.+?) (?:is|are) ready in (.+?)\. Pick the same region to queue together\.$/, function (who, r) {
+      return zhNames(who) + ' 已在 ' + zhRegion(r) + ' 准备就绪。请选择同一地区以便一起排队。';
+    }],
+    [/^(\d+) of (\d+) ready$/, '$1 / $2 已准备'],
+
+    // ---- 名次 / 排名变化 ----
+    [/^(\d+)(?:st|nd|rd|th)\s*[-–]\s*(\d+)(?:st|nd|rd|th)$/, '第 $1–$2 名'],
+    [/^up (\d+) places? in 24 h$/, '24 小时内上升 $1 名'],
+    [/^down (\d+) places? in 24 h$/, '24 小时内下降 $1 名'],
+    [/^no change in 24 h$/, '24 小时内无变化'],
+    [/^no change$/, '无变化'],
+
+    // ---- 相对时间 / 时区 / 日期格式 ----
+    [/^[Uu]pdated (\d+)d ago$/, '$1 天前更新'],
+    [new RegExp('^[Uu]pdated ' + MON + ' (\\d{1,2})$'), function (m, d) { return fmtDate(d, m) + ' 更新'; }],
+    [/^(\d+) hours?$/, function (n) { return n + ' 小时'; }],
+    [/^Time zone: (.+)$/, '时区：$1'],
+    [/^(\d{1,2}):(\d{2}) to (\d{1,2}):(\d{2})$/, '$1:$2 至 $3:$4'],
+    [/^(\d+) to (\d+) ms$/, '$1 至 $2 毫秒'],
+    [/^(\d+)-player party$/, '$1 人小队'],
+    [new RegExp('^You can change (your name|it) again on (\\d{1,2}) ([A-Z][a-z]+)(?: (\\d{4}))?\\.$'), function (what, d, mon, y) {
+      var mm = FULL_MONTHS[mon];
+      var date = (y ? y + '年' : '') + (mm ? mm + '月' : mon + ' ') + parseInt(d, 10) + (mm ? '日' : '');
+      return '你可以在 ' + date + (what === 'your name' ? ' 再次更改名字。' : ' 再次更改。');
+    }],
+    [/^Too many requests\. Try again in (\d+) seconds?\.$/, function (n) { return '请求过于频繁，请在 ' + n + ' 秒后重试。'; }],
+    [/^in (.+?) at (.+)$/, function (d, t) { return zhDur(d) + '后 ' + zhTime(t); }],
+    [/^tomorrow at (.+)$/, function (t) { return '明天 ' + zhTime(t); }],
+    [/^on ([A-Z][a-z]+) (\d{1,2})(?: ([A-Z][a-z]{2}))? at (.+)$/, function (w, d, m, t) {
+      return zhOnDate(w, d, m) + ' ' + zhTime(t);
+    }],
+
+    // ---- 提示 / 错误 / 对比度 ----
+    [/^Linked as (.+)$/, '已关联为 $1'],
+    [/^Link (Discord|Twitch)$/, '关联 $1'],
+    [/^Couldn't sign out\. Check your connection and try again\.$/, '无法退出登录，请检查网络连接后重试。'],
+    [/^Admin in chat: (.+)$/, '管理员（聊天中）：$1'],
+    [/^(\d+) missing$/, '缺少 $1 名'],
+    [/^Low contrast: (.+?) ([\d.]+):1 \(needs ([\d.]+):1\)\. Adjust it if it is hard to read\.$/, function (label, r, n) {
+      return '低对比度：' + (DICT[label] || label) + ' ' + r + ':1（需 ' + n + ':1）。如难以辨认请调整。';
+    }],
+    [/^Likely (.+) \(([\d.]+)%\)$/, '可能是 $1（$2%）'],
+    [/^(.+): win rate ([\d.]+)%\.$/, function (w, p) { return (zhEmbed(w) || w) + '：胜率 ' + p + '%。'; }],
+    [/^(\d+) colors? and (\d+) shade values?\. Save them as a new theme or over one of your custom themes\.$/, function (a, b) {
+      return a + ' 种颜色和 ' + b + ' 个色阶。请将其保存为新主题，或覆盖你的某个自定义主题。';
+    }],
+    [/^Default \((.+)\)$/, '默认（$1）'],
+    [/^the (.+) style$/, function (s) { return (zhEmbed(s) || s) + ' 样式'; }],
+    [/^kda (.+)$/, 'KDA $1'],
+    [/^The finals\.id bot sends each finished play session's card to your DMs\.( Not available yet\.)?$/, function (extra) {
+      return 'finals.id 机器人会将每次完成的游玩会话卡片发送到你的私信。' + (extra ? '暂不可用。' : '');
+    }],
+
     // ---- 模式轮换（客户端首页） ----
     [/^Until (\d{1,2}:\d{2}), next (.+)$/, '至 $1，下一张 $2'],
     [/^Until (\d{1,2}:\d{2})$/, '至 $1'],
@@ -706,7 +838,7 @@
     [/^Ready for (Bronze|Silver|Gold|Platinum|Diamond|Ruby|Master)$/, function (t) { return '已满足晋级' + (TIERS[t] || t) + '的条件'; }],
 
     // ---- 主题编辑器 / 导入导出 ----
-    [/^Delete “(.+?)”\? This cannot be undone\.$/, '删除“$1”？此操作无法撤销。'],
+    [/^Delete “(.+?)”\? This cannot be undone\.$/, function (n) { return '删除“' + (n === 'this theme' ? '此主题' : n) + '”？此操作无法撤销。'; }],
     [/^Delete “(.+?)”\? (.+) will use (.+) instead\. This cannot be undone\.$/, '删除“$1”？$2 将改用 $3。此操作无法撤销。'],
     [/^Delete (.+)$/, '删除 $1'],
     [/^Rename (.+)$/, '重命名 $1'],
@@ -1052,7 +1184,21 @@
     // 相邻文本节点合起来才成词时，合并翻译
     if (tryTextGroup(parent)) return;
 
-    var out = translateString(raw);
+    // 设置页上下文：卡片标题里的 General / Sessions 指设置分组，而非「概览 / 会话记录」；
+    // 资料图按钮 Change 应为「更改」（武器补丁类型仍用词典的「变化」）
+    var out = null;
+    var ctx = null;
+    if (trimmed) {
+      var titleBox = parent.closest ? parent.closest('.sv-title, .sv-card-head') : null;
+      if (titleBox) {
+        if (trimmed === 'General') ctx = '通用';
+        else if (trimmed === 'Sessions') ctx = '会话';
+      } else if (trimmed === 'Change' && parent.tagName === 'BUTTON' &&
+                 typeof parent.className === 'string' && /(^|\s)sv-btn(\s|$)/.test(parent.className)) {
+        ctx = '更改';
+      }
+    }
+    out = ctx !== null ? raw.replace(trimmed, ctx) : translateString(raw);
     if (out !== null && out !== raw) {
       node.nodeValue = out;
       applied.set(node, out);

@@ -142,6 +142,32 @@
   function zhNames(s) {
     return zhRegion(s).replace(/\bA player\b/g, '某玩家');
   }
+  var CLASS_ZH = { light: '轻巧', medium: '中等', heavy: '壮硕', any: '任意' };
+  function zhClassList(s) {
+    if (!s) return s;
+    return String(s).replace(/\b(light|medium|heavy) and (light|medium|heavy)\b/gi, function (w, a, b) {
+      return (CLASS_ZH[a.toLowerCase()] || a) + '与' + (CLASS_ZH[b.toLowerCase()] || b);
+    }).replace(/\b(light|medium|heavy)\b/gi, function (w, c) {
+      return CLASS_ZH[c.toLowerCase()] || w;
+    }).replace(/\bany class\b/gi, '任意体型');
+  }
+  function zhLeague(s) {
+    var map = { Ruby: '红宝石', Diamond: '钻石', Platinum: '铂金', Gold: '黄金', Silver: '白银', Bronze: '青铜', Unranked: '未定级', Master: '大师' };
+    if (s === 'All leagues') return '全部联赛';
+    var m = /^(.+?) and (above|below)$/.exec(s);
+    if (m) return (map[m[1]] || m[1]) + (m[2] === 'above' ? '及以上' : '及以下');
+    return map[s] || s;
+  }
+  function zhMode(s) {
+    var r = zhEmbed(s);
+    return r === null ? s : r;
+  }
+  function zhPool(s) {
+    if (s === 'Everyone') return '所有人';
+    var m = /^Everyone in (.+?)(?:, (.+))?$/.exec(s);
+    if (m) return zhMode(m[1]) + '的所有人' + (m[2] ? '（' + zhLeague(m[2]) + '）' : '');
+    return s;
+  }
 
   var RULES = [
     /* ================= v2.8.0 新增 / 修正 ================= */
@@ -243,9 +269,11 @@
 
     // ---- 列表与计数 ----
     [/^([\d,]+) players$/, '$1 名玩家'],
-    [/^([\d,]+) members$/, '$1 名成员'],
+    [/^([\d,]+) members?$/, '$1 名成员'],
     [/^([\d,]+) servers down$/, '$1 台服务器离线'],
     [/^(\d+) tracked$/, '已追踪 $1 项'],
+    [/^([\d,]+) tracked$/, '已追踪 $1 项'],
+    [/^Stats cover ([\d,]+) tracked members$/, '统计覆盖已追踪的 $1 名成员'],
     [/^(\d+) \/ (\d+) slots used$/, '已使用 $1 / $2 个名额'],
     [/^of (\d+) personal slots$/, '共 $1 个个人名额'],
     [/^Show (\d+) more$/, '再显示 $1 项'],
@@ -257,7 +285,7 @@
     [/^updated just now$/, '刚刚更新'],
     [/^Updated just now$/, '刚刚更新'],
     [/^(\d+) won$/, '$1 场胜利'],
-    [/^([+-][\d.]+%) vs your average$/, '较你的平均 $1'],
+    [/^([+\-−][\d.]+%) vs your average$/, '较你的平均 $1'],
     // 排行榜相对位置：地图名保持英文
     [/^(Top|Bottom) (\d+)% on (.+)$/, function (side, pct, place) {
       return place + ' ' + (side === 'Top' ? '前' : '后') + ' ' + pct + '%';
@@ -268,6 +296,7 @@
       return (zh || name) + ' / ' + (kind === 'scored' ? '得分' : '场');
     }],
     // 模式名带计数，如 "Quick Cash (180)" / "Ranked (15)"；地图名不受影响（原名回填）
+    [/^Tournament finishes \((\d+)\)$/, function (n) { return '锦标赛成绩（' + n + '）'; }],
     [/^(.+) \((\d+)\)$/, function (name, n) {
       var zh = translateString(name);
       return (zh || name) + '（' + n + '）';
@@ -276,7 +305,7 @@
     [/^([\d.]+)% win$/, '胜率 $1%'],
     [/^\(Top (\d+)%\)$/, '（前 $1%）'],
     [/^\(Bottom (\d+)%\)$/, '（后 $1%）'],
-    [/^Stats cover (\d+) tracked of ([\d,]+) members$/, '统计覆盖 $2 名成员中的 $1 名'],
+    [/^Stats cover ([\d,]+) tracked of ([\d,]+) members$/, '统计覆盖 $2 名成员中的 $1 名'],
     [/^updated (\d+)(s|m|h) ago$/, function (n, unit) {
       return n + ' ' + ({ s: '秒', m: '分钟', h: '小时' }[unit] || '') + '前更新';
     }],
@@ -366,7 +395,7 @@
     }],
 
     // ---- 俱乐部统计口径 ----
-    [/^Stats cover (\d+) tracked of (\d+) members, with (\d+) named on public leaderboards$/,
+    [/^Stats cover ([\d,]+) tracked of ([\d,]+) members, with ([\d,]+) named on public leaderboards$/,
       function (a, b, c) { return '统计覆盖 ' + b + ' 名成员中的 ' + a + ' 名追踪者，其中 ' + c + ' 名出现在公开排行榜'; }],
     [/^#(\d[\d,]*) of ([\d,]+)$/, '#$1 / 共 $2'],
 
@@ -434,7 +463,11 @@
     [/^Metric$/, '指标'],
     [/^Personal key slots used$/, '个人钥匙槽位使用情况'],
     [/^Organization application form$/, '组织申请表单'],
-    [/^League: (.+)$/, function (l) { return '联赛：' + (DICT[l] || l); }],
+    [/^League: (.+)$/, function (l) {
+      var m = /^Ranked only\.\s*(.*)$/.exec(l);
+      if (m) return '联赛：仅排位。' + (zhEmbed(m[1]) || m[1]);
+      return '联赛：' + (DICT[l] || zhEmbed(l) || l);
+    }],
     // 武器/道具卡无障碍摘要：名称保留原文，统计字段与说明全译
     // 例：Flamethrower, weapon. Total: Kills 11,678, Damage 3.7M, Share of your kills 24%,
     //     Share of your damage 21%. Kills by mode: Ranked 940, Casual 10,738.
@@ -542,14 +575,27 @@
     [/^(.+), (\d+) matches, win rate (\d+)%, no comparison: Few matches$/, function (map, n, wr) {
       return map + '，' + n + ' 场对局，胜率 ' + wr + '%，暂不对比：对局太少';
     }],
-    [/^Average of ([\d,]+) games by ([\d,]+) players\s*Players count after 10 games on this map$/,
-      function (g, p) { return '平均来自 ' + p + ' 名玩家的 ' + g + ' 场对局；玩家在该地图打满 10 场后计入。'; }],
-    [/^Average of ([\d,]+) games by ([\d,]+) players$/, '平均来自 $2 名玩家的 $1 场对局'],
-    [/^Players count after 10 games on this map$/, '玩家在该地图打满 10 场后计入'],
+    [/^(.+), ([\d,]+) match(?:es)?, win rate ([^,]+), no comparison: (.+?)\.?$/, function (map, n, wr, why) {
+      var m = { 'Few matches': '对局太少', 'Few players': '玩家太少', 'All time': '全部时间', 'No comparison yet': '暂无对比' };
+      return map + '，' + n + ' 场对局，胜率 ' + (wr === 'n/a' ? '—' : wr) + '，暂不对比：' + (m[why] || zhEmbed(why) || why);
+    }],
+    [/^Average of ([\d,]+) (scored )?games? by ([\d,]+) players?\s*Players count after ([\d,]+) (?:scored )?games? on this map$/,
+      function (g, scored, p, floor) {
+        return '平均来自 ' + p + ' 名玩家的 ' + g + ' 场' + (scored ? '计分' : '') + '对局；玩家在该地图打满 ' + floor + ' 场后计入。';
+      }],
+    [/^Average of ([\d,]+) (scored )?games? by ([\d,]+) players?$/,
+      function (g, scored, p) { return '平均来自 ' + p + ' 名玩家的 ' + g + ' 场' + (scored ? '计分' : '') + '对局'; }],
+    [/^Players count after ([\d,]+) games? on this map$/, '玩家在该地图打满 $1 场后计入'],
     [/^Sort by pick rate on all maps$/, '按全地图选取率排序'],
     [/^Sort by pick rate on (.+)$/, '按 $1 选取率排序'],
 
     // ---- 对局详情 / 配装 / 俱乐部 / 环境数据 ----
+    [/^Open spot$/, '空位'],
+    [/^Open spot in (.+)$/, function (zone) { return (zhEmbed(zone) || zone) + '有空位'; }],
+    [/^Open blocked list$/, '打开已屏蔽列表'],
+    [/^Open match history$/, '打开对局记录'],
+    [/^Open from any tab$/, '可从任意标签页打开'],
+    [/^Open the Lobby Manager, private match (.+)$/, '打开大厅管理，私人对局 $1'],
     [/^Open (.+)$/, '查看 $1'],
     [/^([a-z0-9-]+) views$/, '$1 视图'],
     [/^(\d+) patches? changed it:?$/, '有 $1 个补丁改动了它'],
@@ -577,6 +623,12 @@
     [new RegExp('^(\\d{1,2}) ' + MON + ' (\\d{4})\\. Arrow keys move it one day, seven with Shift\\. Dragging snaps to patches\\.$'), function (d, m, y) {
       return y + '年' + MONTHS[m] + '月' + parseInt(d, 10) + '日。方向键每次移动一天，按住 Shift 移动七天。拖动会对齐到补丁日期。';
     }],
+    [/^(.+)\. Arrow keys move the period one day, seven with Shift\.$/, function (p) {
+      return (zhEmbed(p) || p) + '。方向键每次移动一天，按住 Shift 移动七天。';
+    }],
+    [/^(.+)\. Arrow keys move it one day, seven with Shift\. Dragging snaps to patches\.$/, function (p) {
+      return (zhEmbed(p) || p) + '。方向键每次移动一天，按住 Shift 移动七天。拖动会对齐到补丁日期。';
+    }],
     [/^Changes in (.+)$/, '$1 改动'],
     [/^Via (.+)$/, '来源：$1'],
     // 图表 aria-label
@@ -593,7 +645,18 @@
     // 地图子页
     [/^(.+): pick rate ([\d.]+) percent, all maps ([\d.]+) percent\.$/, '$1：选取率 $2%，全地图 $3%。'],
     [/^(.+): win rate ([\d.]+) percent, range ([\d.]+) to ([\d.]+) percent, everyone ([\d.]+) percent\.$/, '$1：胜率 $2%，区间 $3%–$4%，所有人 $5%。'],
+    [/^(.+): win rate ([\d.]+) percent, everyone ([\d.]+) percent\.$/, '$1：胜率 $2%，所有人 $3%。'],
     [/^(.+): win rate –, everyone ([\d.]+) percent\.$/, '$1：胜率 –，所有人 $2%。'],
+    [/^(.+): win rate –\.$/, '$1：胜率 –。'],
+    [/^(.+): win rate ([\d.]+) percent, range ([\d.]+) to ([\d.]+) percent, (Heavy|Light|Medium|Class) average ([\d.]+) percent\.$/, function (lg, w, lo, hi, cls, avg) {
+      return zhLeague(lg) + '：胜率 ' + w + '%，区间 ' + lo + '%–' + hi + '%，' + (cls === 'Class' ? '体型' : (DICT[cls] || cls)) + '平均 ' + avg + '%。';
+    }],
+    [/^(.+): win rate ([\d.]+) percent, (Heavy|Light|Medium|Class) average ([\d.]+) percent\.$/, function (lg, w, cls, avg) {
+      return zhLeague(lg) + '：胜率 ' + w + '%，' + (cls === 'Class' ? '体型' : (DICT[cls] || cls)) + '平均 ' + avg + '%。';
+    }],
+    [/^(.+): win rate –, (Heavy|Light|Medium|Class) average ([\d.]+) percent\.$/, function (lg, cls, avg) {
+      return zhLeague(lg) + '：胜率 –，' + (cls === 'Class' ? '体型' : (DICT[cls] || cls)) + '平均 ' + avg + '%。';
+    }],
     // 联赛子页
     [/^(All leagues|Ruby|Diamond|Platinum|Gold|Silver|Bronze): use rate ([\d.]+) percent, all leagues ([\d.]+) percent\.$/, function (lg, u, all) {
       var map = { 'All leagues': '全部联赛', Ruby: '红宝石', Diamond: '钻石', Platinum: '铂金', Gold: '黄金', Silver: '白银', Bronze: '青铜' };
@@ -603,13 +666,149 @@
       var map = { 'All leagues': '全部联赛', Ruby: '红宝石', Diamond: '钻石', Platinum: '铂金', Gold: '黄金', Silver: '白银', Bronze: '青铜' };
       return (map[lg] || lg) + '：胜率 ' + w + '%，区间 ' + lo + '%–' + hi + '%，' + (DICT[cls] || cls) + '平均 ' + avg + '%。';
     }],
-    [/^share of (.+) picks$/, '占 $1 选取'],
+    [/^share of (.+) picks$/, function (c) { return '占' + zhClassList(c) + '选取'; }],
     [/^(\d+) players, few$/, '$1 名玩家，样本不足'],
     [/^League is known for Ranked only\. ([\d,]+) uses where the league was not known are left out\. Fewer than 10 players in a league is flagged: those numbers describe a few people\.$/, function (n) {
       return '联赛仅记录排位对局，另有 ' + n + ' 次使用因联赛未知未计入。联赛内玩家少于 10 人时会标注为样本不足：这些数据只代表少数玩家。';
     }],
     [/^(.+), gadget\. This match: XP ([\d,]+)\.$/, '$1（道具）。本场经验：$2。'],
     [/^(.+), weapon\. This match: XP ([\d,]+)\.$/, '$1（武器）。本场经验：$2。'],
+
+    // ---- v2.8 地图统计详情 / 环境数据物品页 / Meta 页 ----
+    [/^Season (\d+), (.+)$/, function (n, mode) { return '第 ' + n + ' 赛季，' + zhMode(mode); }],
+    [/^All time, (.+)$/, function (mode) { return '全部时间，' + zhMode(mode); }],
+    [/^Season (\d+)$/, '第 $1 赛季'],
+    [/^Light (\d+)%, Medium (\d+)%, Heavy (\d+)%$/, '轻巧 $1%，中等 $2%，壮硕 $3%'],
+    [/^((\d+)(?:st|nd|rd|th)(?:-(\d+)(?:st|nd|rd|th))?): (\d+)$/, function (all, a, b, n) {
+      return b ? '第 ' + a + '–' + b + ' 名：' + n : '第 ' + a + ' 名：' + n;
+    }],
+    [/^vs ([\d.]+%?) average$/, '平均 $1'],
+    [/^([\d,]+) scored games?$/, '$1 场计分对局'],
+    [/^([\d,]+) games?$/, '$1 场对局'],
+    [/^([\d,]+) uses?$/, '$1 次使用'],
+    [/^([\d,]+) players?$/, '$1 名玩家'],
+    [/^([\d,]+) match(?:es)?$/, '$1 场对局'],
+    [/^([\d,]+) won$/, '$1 场胜利'],
+    [/^([+\-−][\d.]+%) vs your average$/, '较你的平均 $1'],
+    [/^A match played with two classes counts for both, so these add up to ([\d,]+), not ([\d,]+)\.$/, function (a, b) {
+      return '双体型对局会同时计入两个体型，因此合计为 ' + a + '，而非 ' + b + '。';
+    }],
+    [/^(\d+)% of picks$/, '占选取 $1%'],
+    [/^Scores per scored match \(([\d,]+) of ([\d,]+) match(?:es)? had a scorecard\)\. Changes are against your own average on all maps\.\s*(.*?)\s*Not tracked: accuracy, headshots, and gadget or specialization use beyond XP\.$/, function (a, b, mid) {
+      var mm = {
+        'Under 5 matches here, so no comparison with other players.': '此处不足 5 场对局，无法与其他玩家对比。',
+        'All time has no comparison with other players. Pick a season.': '全部时间没有其他玩家的对比数据，请选择赛季。',
+        'Too few players in this pool for a comparison.': '此范围内的玩家太少，无法对比。',
+        'No comparison with other players for this map yet.': '此地图暂无其他玩家对比数据。'
+      };
+      return '每场计分对局的数据（' + b + ' 场中有 ' + a + ' 场记录了计分板）。变化均相对于你在全部地图上的个人平均。' + (mm[mid] || mid) + '未追踪：命中率、爆头，以及 XP 之外的道具或专精使用。';
+    }],
+    [/^Compared with (.+), ([\d,]+) players? on this map\.$/, function (pool, n) {
+      return '与' + zhPool(pool) + '对比：此地图上有 ' + n + ' 名玩家。';
+    }],
+    [/^Play ([\d,]+) more (scored games?|games?) on this map to compare$/, function (n, kind) {
+      return '在此地图再打 ' + n + ' 场' + (/scored/.test(kind) ? '计分对局' : '对局') + '即可对比';
+    }],
+    [/^Your match history on (.+)$/, '你在 $1 上的对局记录'],
+    [/^Tournament finishes \((\d+)\)$/, function (n) { return '锦标赛成绩（' + n + '）'; }],
+    [/^reached ([\d,]+), through ([\d,]+)$/, '到达 $1 次，晋级 $2 次'],
+    [/^reached ([\d,]+), won ([\d,]+)$/, '进入决赛 $1 次，获胜 $2 次'],
+    [/^Round (\d+)$/, '第 $1 轮'],
+    [/^([\d.]+) kills, ([\d,]+) dmg$/, '$1 次击杀，$2 伤害'],
+    [/^Only ([\d,]+) players? in this pool\. Pick a wider league range to compare\.$/, '此范围内仅有 $1 名玩家，请扩大联赛范围后再对比。'],
+    [/^No matches in (.+) in (.+) yet\.$/, function (mode, season) { return zhMode(mode) + '模式在' + zhMode(season) + '暂无对局。'; }],
+    [/^No matches in (.+) yet\.$/, function (season) { return zhMode(season) + '暂无对局。'; }],
+    [/^(.+) against other players$/, '$1 与其他玩家对比'],
+    [/^([\d,]+) match(?:es)? named no class\.$/, '$1 场对局未记录体型。'],
+    [/^(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4}) to (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})$/, function (d1, m1, y1, d2, m2, y2) {
+      return y1 + '年' + MONTHS[m1] + '月' + parseInt(d1, 10) + '日至' + y2 + '年' + MONTHS[m2] + '月' + parseInt(d2, 10) + '日';
+    }],
+    [/^Everyone in (.+), (.+)$/, function (mode, lg) { return zhMode(mode) + '的所有人（' + zhLeague(lg) + '）'; }],
+    [/^Everyone in (.+)$/, function (mode) { return zhMode(mode) + '的所有人'; }],
+    [/^League: Ranked only\.\s*(.*)$/, function (why) { return '联赛：仅排位。' + (zhEmbed(why) || why); }],
+    [/^Share of picks within the (weapon|gadget|specialization|item)'s class\. Click a map to sort by it\.$/, function (k) {
+      return '该' + ({ weapon: '武器', gadget: '道具', specialization: '专精', item: '物品' }[k] || k) + '在其所属体型选取中的占比。点击地图可按该地图排序。';
+    }],
+    [/^Cells show the pick rate on that map, tinted by how far it sits from the (.+?)'s all-maps rate\.$/, function (k) {
+      var m = { weapon: '武器', gadget: '道具', specialization: '专精', item: '物品' };
+      return '单元格显示该地图上的选取率，颜色深浅表示与' + (m[k] || k) + '全地图选取率的差距。';
+    }],
+    [/^Pick rates are counted within each class and kind, not across all players: a Heavy (weapon|gadget|specialization|item)'s rate is its share of all Heavy \1 picks, with Light and Medium left out\.$/, function (k) {
+      var m = { weapon: '武器', gadget: '道具', specialization: '专精', item: '物品' };
+      return '选取率按体型与类别分别计算，而不是按全部玩家计算：壮硕' + (m[k] || k) + '的比率是其占全部壮硕' + (m[k] || k) + '选取的比例，轻巧与中等不计入。';
+    }],
+    [/^(Weapon|Gadget|Specialization|Item) (pick|win) rate$/, function (k, metric) {
+      return ({ Weapon: '武器', Gadget: '道具', Specialization: '专精', Item: '物品' }[k] || k) + (metric === 'pick' ? '选取率' : '胜率');
+    }],
+    [/^(.+): no win rate$/, '$1：无胜率'],
+    [/^(.+): ([+\-−]?[\d.,]+) points against the baseline, 95% range (.+), win rate (.+), (above the baseline|below the baseline|within noise)$/, function (d, v, r, w, lab) {
+      var lm = { 'above the baseline': '高于基线', 'below the baseline': '低于基线', 'within noise': '在噪声范围内' };
+      return d + '：相对基线 ' + v + ' 个百分点，95% 区间 ' + r + '，胜率 ' + w + '，' + (lm[lab] || lab);
+    }],
+    [/^7-day average, (.+), (.+) that day$/, '7 天平均：$1，当日 $2'],
+    [/^(.+) of the (.+), (.+)\. Whole period (.+)\.$/, function (title, item, range, all) {
+      var tmap = { 'Win rate': '胜率', 'Use rate': '使用率', 'Kills per use': '每次使用击杀', 'Damage per use': '每次使用伤害' };
+      return item + ' 的' + (tmap[title] || title) + '（' + (zhEmbed(range) || range) + '）。全期 ' + all + '。';
+    }],
+    [/^Period: (.+)$/, function (p) { return '时间段：' + (zhEmbed(p) || p); }],
+    [/^Show (.+) from (.+)$/, function (name, p) { return '显示 ' + name + '，从 ' + (zhEmbed(p) || p); }],
+    [/^Back to the (.+) list$/, '返回$1列表'],
+    [/^There are no recorded uses of the (.+) in this period\.$/, '此时间段内没有 $1 的使用记录。'],
+    [/^Error(?: (\d+))?$/, function (n) { return n ? '错误 ' + n : '错误'; }],
+    [/^([+\-−][\d.]+) pts$/, '$1 个百分点'],
+    [/^([+\-−][\d.]+) to ([+\-−][\d.]+)$/, '$1 至 $2'],
+    [/^(\d+) (weapon|gadget|specialization|item)s? under ([\d,]+) games$/, function (n, k, g) {
+      var m = { weapon: '武器', gadget: '道具', specialization: '专精', item: '物品' };
+      return g + ' 场以下的' + (m[k] || k) + '：' + n + ' 个';
+    }],
+    [/^#([\d,]+) of ([\d,]+) players$/, '第 $1 名，共 $2 名玩家'],
+    [/^(.+) on this board$/, function (name) { return '本榜单' + (zhEmbed(name) || name); }],
+    [/^(Ruby|Diamond|Platinum|Gold|Silver|Bronze|Master) and (above|below)$/, function (lv, dir) {
+      return zhLeague(lv) + (dir === 'above' ? '及以上' : '及以下');
+    }],
+    [/^([\d,]+) runs? whose finish the stored rounds do not settle\.$/, '$1 场对局的名次无法由已存回合判定。'],
+    [/^best of ([\d,]+) weapons?$/, '$1 把武器中的最佳'],
+    [/^([\d.,]+) damage$/, '$1 伤害'],
+    // ---- 大厅管理 / 私人大厅深层界面 ----
+    [/^(\d+) votes?$/, '$1 票'],
+    [/^(\d+) kicked$/, '已踢出 $1 人'],
+    [/^(\d+) blocked$/, '已屏蔽 $1 人'],
+    [/^([\d,.]+) seed$/, '种子分 $1'],
+    [/^([\d,.]+) total$/, '合计 $1'],
+    [/^(\d+) spots? open$/, '$1 个空位'],
+    [/^(.+), (\d+) spots? open$/, function (unit, n) { return (zhEmbed(unit) || unit) + '，' + n + ' 个空位'; }],
+    [/^(\d+) in the pool(?:, (\d+) excluded)?$/, function (n, ex) {
+      return '地图池中有 ' + n + ' 张' + (ex ? '，已排除 ' + ex + ' 张' : '');
+    }],
+    [/^(.+\.) (Your team bans .+)$/, function (a, b) { return (zhEmbed(a) || a) + ' ' + (zhEmbed(b) || b); }],
+    [/^at random$/, '随机'],
+    [/^Unexpected value (.+)$/, '意外的值：$1'],
+    [/^Unknown seat: (.+)$/, '未知座位：$1'],
+    [/^The last match closed without a result\.(?: (.+))?$/, function (r) {
+      return '上一场对局无结果结束。' + (r ? ' ' + (zhEmbed(r) || r) + ' ' : '');
+    }],
+    // ---- 排位 / FIDR（RankedView）----
+    [/^Your in-game party stays, because a player of your new party is in it\.$/, '你的游戏内小队会保留，因为新小队中有成员正在其中。'],
+    [/^(.+) won (\d+):(\d+)$/, '$1 以 $2:$3 获胜'],
+    [/^(\d+) online$/, '$1 人在线'],
+    [/^(\d+) copied$/, '已复制 $1 项'],
+    [/^Win rate, last (\d+) matches\.$/, '最近 $1 场胜率。'],
+    [/^Expires in (\d+) s$/, '$1 秒后过期'],
+    [/^The rating graph shows on Profile after (\d+) matches?\.$/, '评分图表将在 $1 场对局后显示在资料页。'],
+    [/^Rating graph: (\d+) rated match(?:es)?, from (.+) to (.+) RS$/, '评分图表：$1 场计入评分的对局，从 $2 到 $3 RS'],
+    [/^(\d+) of (\d+) rated matches$/, '$1 / $2 场计入评分的对局'],
+    [/^(.+)’s turn$/, '轮到 $1'],
+    [/^(.+) bans: (\d+) of 2$/, '$1 禁用：$2 / 2'],
+    [/^Your vote$/, '你的投票'],
+    [/^\(you\)$/, '（你）'],
+    [/^Your party from your game$/, '你的小队（来自你的游戏）'],
+    [/^(\d+) in the lobby$/, '$1 人在大厅'],
+    [/^(\d+) test players$/, '$1 名测试玩家'],
+    [/^Lobby attempt (\d+)$/, '大厅尝试第 $1 次'],
+    [/^(\d+) of (\d+) players? seen in the lobby(.*)$/, function (a, b, tail) { return '大厅中看到 ' + a + ' / ' + b + ' 名玩家' + (zhEmbed(tail) || tail); }],
+    [/^(\d+) of (\d+) pulled into the match$/, '已将 $1 / $2 拉入对局'],
+    [/^(\d+) ticks$/, '$1 次刷新'],
+    [/^(\d+) votes? left$/, '剩余 $1 票'],
 
     // ---- 会话摘要窗口 ----
     [/^(Ranked|Casual|Quick Cash|Power Shift|Team Deathmatch|Point Break|Heavy Hitters|Bots|Solos|Trios) (\d+)$/,
@@ -755,8 +954,9 @@
     }],
     [/^Fill (\d+) spectator places\?$/, '填补 $1 个观战位？'],
     [/^Fill 1 spectator place\?$/, '填补 1 个观战位？'],
+    [/^Invite a player$/, '邀请玩家'],
+    [/^Invite to (.+)$/, function (where) { return '邀请加入' + (zhEmbed(where) || where); }],
     [/^Invite (.+)$/, '邀请 $1'],
-    [/^Invite to (.+)$/, '邀请加入 $1'],
     [/^Map: (.+)$/, '地图：$1'],
     [/^Move (.+) to the spectators$/, '将 $1 移至观战席'],
     [/^Move (.+) to the waiting room$/, '将 $1 移至等候室'],
@@ -797,8 +997,8 @@
     [/^Finals\.ID did not start the test\. The other player must be a current site admin with a linked Embark account\.$/, 'Finals.ID 未开始测试。对方必须是已绑定 Embark 账号的现任站点管理员。'],
     [/^(.+) won (\d+):(\d+)$/, '$1 以 $2:$3 获胜'],
     [/^No cashout (.+):(.+)$/, '无提现 $1:$2'],
-    [/^Win (.+)$/, '胜 $1'],
-    [/^Loss (.+)$/, '负 $1'],
+    [/^Win (\d+:\d+)$/, '胜 $1'],
+    [/^Loss (\d+:\d+)$/, '负 $1'],
     [/^(\d+) of (\d+) players? (?:was|were) seen in the lobby\.(?: (\d+) of (\d+) (?:was|were) pulled into the match\.)?$/, function (a, b, c, d) {
       var r = '大厅中看到 ' + a + ' / ' + b + ' 名玩家。';
       if (c != null) r += ' ' + c + ' / ' + d + ' 名已拉入对局。';
@@ -1229,6 +1429,19 @@
     if (el.tagName !== 'P') return false;
     var txt = (el.textContent || '').trim();
     if (!txt || txt.length > 300) return false;
+    // 环境数据物品页空状态：JSX 把句子拆成 "No " + 类别 + " picks in this period."
+    var em = /^No ([a-z]+) (picks in this period\.|was played in this mode and period\.|has ([\d,]+) games in this period yet\.)$/.exec(txt);
+    if (em) {
+      var nouns = { weapon: '武器', gadget: '道具', specialization: '专精', item: '物品' };
+      if (nouns[em[1]]) {
+        var zhOut;
+        if (em[2] === 'picks in this period.') zhOut = '此时间段内没有' + nouns[em[1]] + '选取。';
+        else if (em[2] === 'was played in this mode and period.') zhOut = '此模式与时间段内没有' + nouns[em[1]] + '数据。';
+        else zhOut = '此时间段内没有' + nouns[em[1]] + '达到 ' + em[3] + ' 场对局。';
+        if (el.textContent !== zhOut) el.textContent = zhOut;
+        return true;
+      }
+    }
     for (var i = 0; i < PHRASE_HTML.length; i++) {
       if (!PHRASE_HTML[i][0].test(txt)) continue;
       var want = PHRASE_HTML[i][1];

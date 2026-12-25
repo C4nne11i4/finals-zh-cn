@@ -169,6 +169,42 @@
     return s;
   }
 
+  function zhUploadList(s) {
+    return String(s).split(/,\s*/).map(function (part) {
+      var m = /^(\d+) (accepted|rejected|being read)$/.exec(part);
+      if (!m) return zhEmbed(part) || part;
+      var w = { accepted: '已接受', rejected: '已拒绝', 'being read': '读取中' }[m[2]];
+      return w + ' ' + m[1];
+    }).join('，');
+  }
+
+  function zhRel(t) {
+    var mh = /^(\d+) h(?: (\d+) min)?$/.exec(t);
+    if (mh) return mh[1] + ' 小时' + (mh[2] ? ' ' + mh[2] + ' 分' : '') + '后';
+    var mm = /^(\d+) min$/.exec(t);
+    if (mm) return mm[1] + ' 分钟后';
+    var md = /^(\d+) days?$/.exec(t);
+    if (md) return md[1] + ' 天后';
+    return t + '后';
+  }
+  function zhUpNext(s) {
+    return String(s).split(', ').map(function (it) {
+      var m = /^(.+) in (.+)$/.exec(it);
+      if (!m) return it;
+      return m[1] + '（' + zhRel(m[2]) + '）';
+    }).join('，');
+  }
+  function zhCap(s) {
+    var r = zhEmbed(s);
+    if (r !== null) return r;
+    var parts = String(s).split(/, | & /), out = [];
+    for (var i = 0; i < parts.length; i++) {
+      var z = zhEmbed(parts[i]);
+      out.push(z === null ? parts[i] : z);
+    }
+    return out.length > 1 ? out.slice(0, -1).join('、') + '与' + out[out.length - 1] : out[0];
+  }
+
   var RULES = [
     /* ================= v2.8.0 新增 / 修正 ================= */
     // ---- 排队窗口 / 地区 ----
@@ -342,7 +378,8 @@
     [/^([\d.]+) kills?$/, '$1 次击杀'],
     [/^([\d,]+) dpk$/, '$1 伤害/击杀'],
     [/^top (\d+)%$/, '前 $1%'],
-    [/^▲ ([\d.]+) pp$/, '▲ $1 个百分点'],
+    [/^([▲▼]) ([\d.]+) pp$/, '$1 $2 个百分点'],
+    [/^([+\-−][\d.]+) pp$/, '$1 个百分点'],
 
     // ---- 名次 ----
     [/^(\d+)(?:st|nd|rd|th)$/, '第 $1 名'],
@@ -407,6 +444,36 @@
         var zh = DICT[mode] || mode;
         if (until) return zh + '。当前地图 ' + map + '，持续至 ' + until + '，剩余 ' + left + '。';
         return zh + '。当前地图 ' + map + '，即将轮换，剩余 ' + left + '。下一场可能已换图。';
+      }],
+    // 概览地图轮换卡：其余状态（检查中 / 未知 / 估算 / 即将轮换+预警+后续列表）
+    [/^([\d:]+) left\.$/, '剩余 $1。'],
+    [/^ends in (.+)$/, function (t) { return zhRel(t) + '结束'; }],
+    [/^(.+?)\. Current map\. Next map\. Checking…\.?$/, function (cap) { return zhCap(cap) + '。地图状态：正在检查下一张地图…'; }],
+    [/^(.+?)\. Current map\. Map unknown\. No timer and no next map\. The map shows here as soon as it is known\.$/,
+      function (cap) { return zhCap(cap) + '。地图未知。无倒计时与下一张地图信息，地图确定后会立即显示在这里。'; }],
+    [/^(.+?)\. Current map\. (.+?)\. Changing soon\. ([\d:]+) left\. Map change imminent\. Your next match may use the next map\.(?: Up next: (.+?)\.)?$/,
+      function (cap, map, left, upNext) {
+        return zhCap(cap) + '。当前地图 ' + map + '，即将轮换，剩余 ' + left + '。下一场可能已换图。' +
+          (upNext ? '接下来：' + zhUpNext(upNext) + '。' : '');
+      }],
+    [/^(.+?)\. Current map\. (.+?)\. Until (\d{1,2}:\d{2})(?:, next (.+?))?\. ([\d:]+) left\.(?: Map change imminent\. Your next match may use the next map\.)?(?: Up next: (.+?)\.)?$/,
+      function (cap, map, until, nextMap, left, upNext) {
+        var s = zhCap(cap) + '。当前地图 ' + map + '，持续至 ' + until;
+        if (nextMap) s += '，下一张 ' + nextMap;
+        s += '，剩余 ' + left + '。';
+        if (upNext) s += '接下来：' + zhUpNext(upNext) + '。';
+        return s;
+      }],
+    [/^(.+?)\. Current map\. (.+?)\. No timer\. Not observed yet\.(?: Possible maps: (.+?)\.)?(?: (No estimate yet\. The map name shows here as soon as it is observed\.))?(?: ([\d:]+) left\.)?(?: (Map change imminent\. Your next match may use the next map\.))?(?: Up next: (.+?)\.)?$/,
+      function (cap, state, possible, noEst, left, imminent, upNext) {
+        var st = zhEmbed(state) || state;
+        var s = zhCap(cap) + '。当前地图：' + st + '（计时未知）。尚未观测到。';
+        if (possible) s += '可能的地图：' + possible.split(', ').join('，') + '。';
+        if (noEst) s += '暂无估算，观测到地图后会立即显示在这里。';
+        if (left) s += '剩余 ' + left + '。';
+        if (imminent) s += '地图即将轮换。下一场可能已换图。';
+        if (upNext) s += '接下来：' + zhUpNext(upNext) + '。';
+        return s;
       }],
     // 概览排队卡：多模式组合 + 后续轮换列表
     // "Ranked, Cashout & Quick Cash. Current map. Skyway Stadium. Until 22:16, next SYS$HORIZON.
@@ -569,8 +636,9 @@
     [/^Top (\d+)%$/, '前 $1%'],
     [/^Bottom (\d+)%$/, '后 $1%'],
     [/^Average ([\d.]+%?)$/, '平均 $1'],
-    [/^(.+), (\d+) matches, win rate (\d+)%, average (\d+)%, (Top|Bottom) (\d+)%$/, function (map, n, wr, avg, side, pct) {
-      return map + '，' + n + ' 场对局，胜率 ' + wr + '%，平均 ' + avg + '%，' + (side === 'Top' ? '前 ' : '后 ') + pct + '%';
+    [/^(.+), (\d+) matches, win rate (\d+)%, average (\d+)%, (Near median|(?:Top|Bottom) \d+%)$/, function (map, n, wr, avg, place) {
+      var pz = place === 'Near median' ? '接近中位' : (place.indexOf('Top') === 0 ? '前 ' : '后 ') + place.split(' ')[1];
+      return map + '，' + n + ' 场对局，胜率 ' + wr + '%，平均 ' + avg + '%，' + pz;
     }],
     [/^(.+), (\d+) matches, win rate (\d+)%, no comparison: Few matches$/, function (map, n, wr) {
       return map + '，' + n + ' 场对局，胜率 ' + wr + '%，暂不对比：对局太少';
@@ -590,6 +658,8 @@
     [/^Sort by pick rate on (.+)$/, '按 $1 选取率排序'],
 
     // ---- 对局详情 / 配装 / 俱乐部 / 环境数据 ----
+    [/^Open Beta$/, '公开测试'],
+    [/^Closed Beta (\d+)$/, '封闭测试 $1'],
     [/^Open spot$/, '空位'],
     [/^Open spot in (.+)$/, function (zone) { return (zhEmbed(zone) || zone) + '有空位'; }],
     [/^Open blocked list$/, '打开已屏蔽列表'],
@@ -630,7 +700,7 @@
       return (zhEmbed(p) || p) + '。方向键每次移动一天，按住 Shift 移动七天。拖动会对齐到补丁日期。';
     }],
     [/^Changes in (.+)$/, '$1 改动'],
-    [/^Via (.+)$/, '来源：$1'],
+    [/^Via (.+)$/, function (name) { var z = zhEmbed(name); return '来源：' + (z === null ? name : z); }],
     // 图表 aria-label
     [/^([A-Za-z0-9][A-Za-z0-9 .$'&_-]*) views$/, '$1 视图'],
     [/^Use rate of the (.+?) among (Light|Medium|Heavy) picks, (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) to (\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\. Whole period ([\d.]+)%\.$/, function (w, cls, d1, m1, d2, m2, y, pct) {
@@ -810,6 +880,16 @@
     [/^(\d+) ticks$/, '$1 次刷新'],
     [/^(\d+) votes? left$/, '剩余 $1 票'],
 
+    // ---- v2.8.2：测试版切换 / 大厅附加模式 / 计分板上传 ----
+    [/^Downloading the beta, (\d+)%$/, '正在下载测试版，$1%'],
+    [/^(\d+) teams? of (\d+) players?$/, '$1 支队伍，每队 $2 人'],
+    [/^Ping, ([\d.]+)% lost$/, '延迟，丢包 $1%'],
+    [/^\[\s*\] beside a team's rank score is its (.+?) total: each player's final leaderboard score, or the score of their last ranked tournament we saw that season\.$/,
+      function (season) { return '队伍排位分旁的 [ ] 表示该队的' + (zhEmbed(season) || season) + '总分：即每位玩家的最终排行榜得分，或我们记录的该赛季其最后一场排位锦标赛的得分。'; }],
+    [/^(.+) The timeline comes from the match events\.$/, function (base) { var b = zhEmbed(base) || base; return b + (/[。！？.!?]$/.test(b) ? '' : ' ') + '时间线来自对局事件。'; }],
+    [/^(\d+) rounds? won$/, '$1 回合胜利'],
+    [/^(.+) played$/, function (d) { return '已游玩 ' + (zhEmbed(d) || d); }],
+
     // ---- 会话摘要窗口 ----
     [/^(Ranked|Casual|Quick Cash|Power Shift|Team Deathmatch|Point Break|Heavy Hitters|Bots|Solos|Trios) (\d+)$/,
       function (mode, n) { return (DICT[mode] || mode) + ' ' + n + ' 场'; }],
@@ -918,6 +998,14 @@
     [/^(.+), (\d+) votes?, your vote, change your vote$/, '$1，$2 票，你的投票，点击更改投票'],
     [/^(.+), (\d+) votes?, your vote$/, '$1，$2 票，你的投票'],
     [/^(.+), (\d+) votes?$/, '$1，$2 票'],
+    [/^([^.]+)\. Ban (\d+), (.+)\. Your vote$/, function (map, n, rest) { return map + '。禁用第 ' + n + ' 轮，' + (zhEmbed(rest) || rest) + '。你的投票'; }],
+    [/^([^.]+)\. Ban (\d+), (.+)$/, function (map, n, rest) { return map + '。禁用第 ' + n + ' 轮，' + (zhEmbed(rest) || rest); }],
+    [/^([^.]+)\. (.+)\. Your vote$/, function (map, rest) { return map + '。' + (zhEmbed(rest) || rest) + '。你的投票'; }],
+    [/^([^.]+)\. Available$/, '$1。可用'],
+    [/^([^.]+)\. (\d+) votes?$/, '$1。$2 票'],
+    [/^The check took (.+) on average\.$/, '检查平均耗时 $1。'],
+    [/^(\d+) uploads?: (.+)\. The check took (.+) on average\.$/, function (n, list, t) { return n + ' 次上传：' + zhUploadList(list) + '。检查平均耗时 ' + t + '。'; }],
+    [/^(\d+) uploads?: (.+)\.$/, function (n, list) { return n + ' 次上传：' + zhUploadList(list) + '。'; }],
     [/^(.+), banned by (.+)$/, '$1，由 $2 禁用'],
     [/^(.+), (\d+) maps\. The map with the most votes wins\. A tie picks one of the tied maps at random\.$/, function (mode, n) {
       var m = zhEmbed(mode);
@@ -933,8 +1021,8 @@
     [/^(\d+) of (\d+) maps?$/, '$1 / $2 张地图'],
 
     // ---- FIDR 私人大厅（懒加载 LobbyHost） ----
-    [/^(.+) banned it at random$/, '$1 随机禁用了它'],
-    [/^(.+) banned it$/, '$1 禁用了它'],
+    [/^(.+) banned it at random$/, function (who) { return (zhEmbed(who) || who) + ' 随机禁用了它'; }],
+    [/^(.+) banned it$/, function (who) { return (zhEmbed(who) || who) + ' 禁用了它'; }],
     [/^(\d+) teams?$/, '$1 支队伍'],
     [/^(\d+) maps?$/, '$1 张地图'],
     [/^(\d+) players?$/, '$1 名玩家'],
@@ -1115,8 +1203,8 @@
     [/^Estimated from (.+?) \((\d+)% certain\)$/, function (src, pct) { return '根据' + zhEmbed(src) + '估算（' + pct + '% 确定）'; }],
     [/^Likely (.+) \((\d+)%\)$/, '可能是 $1（$2%）'],
     [/^Unknown \(one of (\d+) maps\)$/, '未知（$1 张地图之一）'],
-    [/^Possible maps: (.+)\.$/, '可能的地图：$1。'],
-    [/^Up next: (.+)\.$/, '接下来：$1。'],
+    [/^Possible maps: (.+)\.$/, function (s) { return '可能的地图：' + s.split(', ').join('，') + '。'; }],
+    [/^Up next: (.+)\.$/, function (s) { return '接下来：' + zhUpNext(s) + '。'; }],
     [/^Since (.+)$/, '自 $1'],
     [/^No queue window is scheduled for (.+)\.$/, '未排定 $1 的排队窗口。'],
     [/^(.+) has no queue windows now\. New windows show here\.$/, '$1 目前没有排队窗口。新窗口会显示在这里。'],
@@ -1216,7 +1304,16 @@
     [/^Each team bans (\d+) maps? when the match starts\. (\d+) maps? in the pool\.$/, '每支队伍在开局时禁用 $1 张地图。地图池中共 $2 张地图。'],
     [/^(.+) is the map$/, '地图为 $1'],
     [/^(.+) are banning$/, '$1 正在禁用'],
-    [/^(.+) is banning$/, '$1 正在禁用']
+    [/^(.+) is banning$/, '$1 正在禁用'],
+    // 「离开期间的变化」摘要：多段统计以逗号拼接
+    [/^((?:\d+ (?:kills?|match(?:es)?|rounds? won?)|[\d.,]+[kKmM]? damage|.+? played)(?:, (?:\d+ (?:kills?|match(?:es)?|rounds? won?)|[\d.,]+[kKmM]? damage|.+? played))*)$/, function (all) {
+      var parts = all.split(/,\s+/), out = [];
+      for (var i = 0; i < parts.length; i++) {
+        var p = zhEmbed(parts[i]);
+        out.push(p === null ? parts[i] : p);
+      }
+      return out.join('，');
+    }]
   ];
 
   /* ------------------------- 翻译核心 ------------------------- */

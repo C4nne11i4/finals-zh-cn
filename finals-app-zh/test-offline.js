@@ -285,7 +285,7 @@ eq('League is known for Ranked only. 358 uses where the league was not known are
 eq('Use rate: Share of picks among items of the same kind and class. For a Heavy weapon, its share of all Heavy weapon picks. A gadget that two classes can use is counted across both classes combined. Win rate: Share of tournaments won outright: the team won the final. Reaching the final or winning a round does not count as a win.',
    '使用率：在同类型、同职业的物品中被选取的比例。对壮硕武器而言，即占全部壮硕武器选取的比例；两个职业都可使用的道具会合并计入这两个职业。胜率：直接赢得锦标赛的比例，即队伍赢下决赛；仅进入决赛或赢下某一回合不计为胜场。');
 eq('Changes in 12.0.0', '12.0.0 改动');
-eq('Via New Weapon System', '来源：New Weapon System');
+eq('Via New Weapon System', '来源：新武器系统');
 
 console.log('[12] 动态模板补漏：好友 / 主题编辑 / 排位提示 / 组队状态');
 eq('0 friends found', '找到 0 位好友');
@@ -343,8 +343,8 @@ eq('Ping over the match: 20 ms average, 10 ms lowest.', '整场对局延迟：�
 eq('Map not recorded. Estimated from the map rotation.', '地图未记录。根据地图轮换估算。');
 eq('Likely Monaco (80%)', '可能是 Monaco（80%）');
 eq('Unknown (one of 3 maps)', '未知（3 张地图之一）');
-eq('Possible maps: Monaco 50%, Las Vegas 50%.', '可能的地图：Monaco 50%, Las Vegas 50%。');
-eq('Up next: Monaco in 5 min.', '接下来：Monaco in 5 min。');
+eq('Possible maps: Monaco 50%, Las Vegas 50%.', '可能的地图：Monaco 50%，Las Vegas 50%。');
+eq('Up next: Monaco in 5 min.', '接下来：Monaco（5 分钟后）。');
 eq('No queue window is scheduled for Ranked.', '未排定排位的排队窗口。');
 eq('The queue opens at 2:30 PM.', '排队将在 14:30 开启。');
 eq('The invite from Alice expired.', '来自 Alice 的邀请已过期。');
@@ -577,6 +577,81 @@ eq('The rating graph shows on Profile after 10 matches.', '评分图表将在 10
 eq('Your in-game party stays, because a player of your new party is in it.', '你的游戏内小队会保留，因为新小队中有成员正在其中。');
 eq('Team A won 3:2', 'Team A 以 3:2 获胜');
 eq('3 online', '3 人在线');
+// v2.8.1 / v2.8.2：测试版切换、附加模式与计分板
+eq('Some scores are hidden', '部分得分被隐藏');
+eq('This scoreboard is from before the end of the round. Take the screenshot after the round, when every score shows.', '这张计分板截自回合结束前。请在回合结束后、所有得分都显示时再截图。');
+eq('Switch to the beta', '切换到测试版');
+eq('Coming Soon', '即将推出');
+eq('BETA', '测试版');
+eq('finals.id beta', 'finals.id 测试版');
+eq('Checking your account', '正在检查账号');
+eq('Downloading the beta, 43%', '正在下载测试版，43%');
+eq('Installing the beta', '正在安装测试版');
+eq('Starting the beta', '正在启动测试版');
+eq('A switch is already running.', '已有切换任务正在进行。');
+eq('Your account has no beta access.', '你的账号没有测试版权限。');
+eq('Sign in to finals.id and try again.', '请登录 finals.id 后重试。');
+eq('Could not read your finals.id account. Try again.', '无法读取你的 finals.id 账号，请重试。');
+eq('The install did not finish. You stay on v2.', '安装未完成，你将继续使用 v2。');
+eq('Join our Discord', '加入我们的 Discord');
+eq('Additional Admin Options', '更多管理员选项');
+eq('Additional Options', '更多选项');
+eq('Disabled by Embark', '已被 Embark 禁用');
+eq('Cash Grab', '抢夺现金');
+eq('Cashout Bots Solo FTUE', '提现机器人单人（新手）');
+eq('Deathmatch Rocket TDM', '死斗火箭团队战');
+eq('Deatmatch Horde', '死斗尸潮');
+eq('Sphere Hunt Private', '猎球行动（私人）');
+eq('12 teams of 1 player', '12 支队伍，每队 1 人');
+// v2.8.2 实测补漏：地图卡片 Near median 无障碍标签、会话“显示更早的”、俱乐部模式名
+eq('Monaco, 51 matches, win rate 39%, average 41%, Near median', 'Monaco，51 场对局，胜率 39%，平均 41%，接近中位');
+eq('Bernal, 43 matches, win rate 28%, average 42%, Top 20%', 'Bernal，43 场对局，胜率 28%，平均 42%，前 20%');
+eq('more)', '场）');
+eq('Quick Cash Bots', '快速提现机器人');
+// v2.8.2 深层补漏：Open Beta/封闭测试、百分点、延迟丢包、FIDR/DOM 新段落
+eq('Open Beta', '公开测试');
+eq('Open spot', '空位');
+eq('Closed Beta 12', '封闭测试 12');
+eq('▼ 1.2 pp', '▼ 1.2 个百分点');
+eq('+1.2 pp', '+1.2 个百分点');
+eq('Ping, 12% lost', '延迟，丢包 12%');
+eq('N/A', '暂无');
+eq("Share of picks among items of the same kind and class. For a Heavy weapon, its share of all Heavy weapon picks. A gadget that two classes can use is counted across both classes combined.", '选取占比按同类型、同体型的物品分别统计。以壮硕武器为例，是其占全部壮硕武器选取的比例；两个体型共用的道具则合并计入两个体型的合计。');
+eq('Share of tournaments won outright: the team won the final. Reaching the final or winning a round does not count as a win.', '锦标赛直接夺冠占比：队伍在决赛中获胜。仅进入决赛或赢下一回合不计为夺冠。');
+eq('FIDR needs anti-abuse processing. You asked us to turn it off. To play FIDR again, email us to turn it back on.', 'FIDR 需要反滥用处理，而你要求将其关闭。如需再次游玩 FIDR，请发邮件让我们重新开启。');
+eq('Here is what our systems have detected since the last time you logged in!', '以下是自你上次登录以来系统检测到的变化！');
+eq('1 kill, 4 kills, 1 match, 60 min played, 1 round won', '1 次击杀，4 次击杀，1 场对局，已游玩 60 分钟，1 回合胜利');
+eq('39 matches, 12 kills, 1,234 damage', '39 场对局，12 次击杀，1,234 伤害');
+eq('3 uploads: 2 accepted, 1 rejected. The check took 1.2 s on average.', '3 次上传：已接受 2，已拒绝 1。检查平均耗时 1.2 s。');
+eq('The check took 1.2 s on average.', '检查平均耗时 1.2 s。');
+eq('Monaco. Available', 'Monaco。可用');
+eq('Monaco. Ban 1, 3 votes. Your vote', 'Monaco。禁用第 1 轮，3 票。你的投票');
+eq('Monaco. 3 votes', 'Monaco。3 票');
+eq('Day', '白天');
+eq('Fog', '雾天');
+eq('Clear Night', '晴朗夜晚');
+eq('Standard issue', '标准配置');
+eq('Suspended Sponsor Structures', '悬挂赞助结构');
+eq('Double Jump', '二段跳');
+eq('The Dead Go Boom', '亡者爆破');
+eq('Alien Invasion', '外星入侵');
+eq('Emote Cash Zones', '表情提现区');
+eq('Lunar New Year', '农历新年');
+eq("Valentine's Day", '情人节');
+eq('World Tournament', '世界锦标赛');
+eq('Ranked Cashout', '排位提现');
+eq('Solo Showdown', '单人对决');
+eq('Jingle Blast', '铃音爆破');
+// v2.8.2 地图轮换卡各状态
+eq('Ranked, Cashout & Quick Cash. Current map. Bernal. Changing soon. 0:33 left. Map change imminent. Your next match may use the next map. Up next: Kyoto in 1 min, Las Vegas Stadium in 9 min, Monaco in 17 min, Seoul in 25 min.', '排位、提现与快速提现。当前地图 Bernal，即将轮换，剩余 0:33。下一场可能已换图。接下来：Kyoto（1 分钟后），Las Vegas Stadium（9 分钟后），Monaco（17 分钟后），Seoul（25 分钟后）。');
+eq('Ranked, Cashout & Quick Cash. Current map. Next map. Checking….', '排位、提现与快速提现。地图状态：正在检查下一张地图…');
+eq('Power Shift. Current map. Map unknown. No timer and no next map. The map shows here as soon as it is known.', '平台争霸。地图未知。无倒计时与下一张地图信息，地图确定后会立即显示在这里。');
+eq('12:30 left.', '剩余 12:30。');
+eq('ends in 2 h', '2 小时后结束');
+eq('ends in 30 min', '30 分钟后结束');
+eq('in 2 h', '2 小时后');
+eq('Alice left.', 'Alice 离开了。');
+eq('New Weapon System', '新武器系统');
 
 console.log('\n%d 项通过，%d 项失败', pass, fail);
 process.exit(fail === 0 ? 0 : 1);

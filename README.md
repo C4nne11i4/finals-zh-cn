@@ -73,6 +73,7 @@ wry 把浏览器启动参数写死为一段静态字符串，其中 `--autoplay-
 ## 译名口径
 
 - **道具、专精**取自国服官网与官方更新公告：隐形装置、闪避冲刺、爪钩、治疗射线、护卫炮塔、斥候直觉、物质虚化器、冲撞与砸击、粘胶枪、网格护盾、铰链铁爪、球形护盾、破壁炸药、匿踪炸弹、声呐手榴弹、除颤器、跳板、反重力立方体等。
+- **游戏展事件与地图变数以官方中文名为准**：虚空噬灭（The Dead Go Boom）、陨石雨（Meteor Showers）、超量伤害（Mega Damage）、异形入侵（Alien Invasion）、低重力（Low Gravity）、死斗（Death Match）、轨道激光（Orbital Lasers）；地图变数：标准配备、施工重地、移动平台、悬空建筑、卧倒隐蔽、全方位立体作战、高层建筑、沙尘暴。国服未上线的新事件（如 Retro Invasion 82、Dragon Fly、Emote Cash Zones）暂无官方词条，保留社区译名。
 - **武器名、地图名一律保持英文**，这是刻意设计。实现上是双重保护：既不写入词表，另有 `PROTECT` 白名单（38 个武器 + 11 个地图及 Stadium / City 变体）拦截，即使日后误加词条也会被挡下。
 - **玩家 ID、俱乐部标签、纯数字、比分、时间戳**不翻译。
 - 少数尚无官方中文名的条目采用社区译名，并在 `dict.json` 中标注（如第 12 赛季新专精 `True Sight` → 真实视觉）。
@@ -108,10 +109,10 @@ finals-app-zh/                客户端汉化
   base-dict.json              基础界面词表（280 条）
   dict-270.json               v2.7.0 新增界面词表（含 FIDR 排位 / 私人大厅）
   dict-280.json               v2.8.x 新增界面词表（账号 / Twitch 扩展 / 分享卡片 / 诊断 / 退出登录 / 地图统计 / 环境数据 / 大厅管理 / 测试版切换 / 大厅附加模式）
-  dict.json                   生成产物，2729 条
+  dict.json                   生成产物，2732 条
   collect-strings.py          遍历标签页采集真实文案
   verify.py                   在线自检
-  test-offline.js             离线自测（581 项断言）
+  test-offline.js             离线自测（597 项断言）
   start-zh.cmd                一键启动器
   README.md                   原理、风险与维护说明
 ```

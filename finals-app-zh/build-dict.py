@@ -124,7 +124,7 @@ APP_DICT = {
     "5-match average": "近 5 场均值",
     "Changing soon": "即将轮换",
     "Ranked, Cashout & Quick Cash": "排位、提现与快速提现",
-    "Point Break": "破点",
+    "Point Break": "金爆点",
 
     # ---- Other 标签页 ----
     "Rank History": "段位历史",

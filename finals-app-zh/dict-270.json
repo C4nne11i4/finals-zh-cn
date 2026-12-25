@@ -494,7 +494,7 @@
  "Halves": "二等分",
  "Hand this": "将此代码交给",
  "Happy queueing!": "排队愉快！",
- "Head 2 Head": "正面对决",
+ "Head 2 Head": "硬碰硬",
  "Headings": "标题",
  "Headings font": "标题字体",
  "Headings size": "标题字号",
@@ -953,7 +953,7 @@
  "Overwhelming loss": "惨败",
  "Overwhelming win": "大胜",
  "Overwrite a custom theme": "覆盖自定义主题",
- "PB": "破点",
+ "PB": "金爆点",
  "PNG, JPG or WebP": "PNG、JPG 或 WebP",
  "PROFILE TABS": "资料页标签",
  "PS": "平台争霸",
@@ -1846,5 +1846,7 @@
  "won": "获胜",
  "world tour": "世界巡回赛",
  "‹ Sessions": "‹ 会话记录",
- "✗ Not linked": "✗ 未绑定"
+ "✗ Not linked": "✗ 未绑定",
+ "Head2Head": "硬碰硬",
+ "H2H": "硬碰硬"
 }

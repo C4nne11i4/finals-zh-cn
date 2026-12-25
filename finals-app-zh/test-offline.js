@@ -141,7 +141,7 @@ eq('K/D above your average', 'K/D 高于你的平均');
 eq('Below your average', '低于你的平均');
 // 地图名、武器名在属性串里也必须原样保留
 eq('Point Break. Current map. Starlight Hollow. Until 23:00. 2:33 left.',
-   '破点。当前地图 Starlight Hollow，持续至 23:00，剩余 2:33。');
+   '金爆点。当前地图 Starlight Hollow，持续至 23:00，剩余 2:33。');
 
 console.log('[9] v2.7.0 新增界面');
 eq('Map Stats', '地图统计');
@@ -224,7 +224,9 @@ eq('Current season', '当前赛季');
 eq('QC', '快速提现');
 eq('PS', '平台争霸');
 eq('TDM', '团队死斗');
-eq('PB', '破点');
+eq('PB', '金爆点');
+eq('Point Break', '金爆点');
+eq('Head 2 Head', '硬碰硬');
 eq('HH', '重装出击');
 eq('Ranked, Cashout & Quick Cash. Current map. Skyway Stadium. Until 22:16, next SYS$HORIZON. ' +
    '4:07 left. Up next: SYS$HORIZON in 5 min, NOZOMI/CITADEL in 13 min, Fangwai City in 21 min, Bernal in 29 min.',

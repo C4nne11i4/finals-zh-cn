@@ -594,7 +594,7 @@
  "Fixed an issue where players could hit other players through walls when standing very close to them when initiating an attack (Dev Note: This fix also means that Riot Shields now more reliably block melee attacks)": "修复了玩家在发起攻击时非常靠近墙壁时，可以透过墙体击中其他玩家的问题（开发说明：此修复同样意味着防暴盾现在可以更可靠地阻挡近战攻击）",
  "Fixed an issue where players could use and pick up the Jump Pad at the same time": "修复了玩家可以同时使用并拾取跳板的问题",
  "Fixed an issue where players lunging with the Sword could get stuck in a captured state when hit with the Winch Claw": "修复了一个问题：玩家使用 Sword 冲刺时，如果受到 铰链铁爪 攻击，可能会卡在被捕状态",
- "Fixed an issue where players revived with the Defibrillator during Point Break phase transitions could respawn in the wrong area": "修复了一个问题：在点爆阶段转换期间使用除颤器复活的玩家可能会在错误的区域重生",
+ "Fixed an issue where players revived with the Defibrillator during Point Break phase transitions could respawn in the wrong area": "修复了一个问题：在金爆点阶段转换期间使用除颤器复活的玩家可能会在错误的区域重生",
  "Fixed an issue where players using a Riot Shield would not trigger mines": "修复了使用 Riot Shield 的玩家无法触发地雷的问题",
  "Fixed an issue where players would get stuck in goo when running up to it": "修复了玩家跑向胶状物时会被卡住的问题",
  "Fixed an issue where poisonous gas could wrongly block various interactions and projectiles": "修复了一个问题，即有毒气体可能错误地阻挡各种交互和投射物",

@@ -109,10 +109,10 @@ finals-app-zh/                客户端汉化
   base-dict.json              基础界面词表（280 条）
   dict-270.json               v2.7.0 新增界面词表（含 FIDR 排位 / 私人大厅）
   dict-280.json               v2.8.x 新增界面词表（账号 / Twitch 扩展 / 分享卡片 / 诊断 / 退出登录 / 地图统计 / 环境数据 / 大厅管理 / 测试版切换 / 大厅附加模式）
-  dict.json                   生成产物，4215 条
+  dict.json                   生成产物，4217 条
   collect-strings.py          遍历标签页采集真实文案
   verify.py                   在线自检
-  test-offline.js             离线自测（602 项断言）
+  test-offline.js             离线自测（604 项断言）
   start-zh.cmd                一键启动器
   README.md                   原理、风险与维护说明
 ```

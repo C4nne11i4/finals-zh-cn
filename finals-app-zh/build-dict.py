@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BASE = os.path.join(HERE, "base-dict.json")
 EXTRA = os.path.join(HERE, "dict-270.json")
 EXTRA280 = os.path.join(HERE, "dict-280.json")
+EXTRA_PATCH = os.path.join(HERE, "dict-patches.json")
 OUT = os.path.join(HERE, "dict.json")
 
 # ---------------------------------------------------------------------------
@@ -409,7 +410,7 @@ def load_base_dict():
 def load_extra_dict():
     """读取 v2.7.0 / v2.8.0 新增界面词表（dict-270.json、dict-280.json，纯数据）"""
     out = {}
-    for path in (EXTRA, EXTRA280):
+    for path in (EXTRA, EXTRA280, EXTRA_PATCH):
         if not os.path.exists(path):
             continue
         with open(path, encoding="utf-8") as f:

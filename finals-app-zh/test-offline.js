@@ -670,5 +670,12 @@ eq('in 2 h', '2 小时后');
 eq('Alice left.', 'Alice 离开了。');
 eq('New Weapon System', '新武器系统');
 
+// 环境数据-武器/道具/专精详情的「补丁」子页：补丁正文词表（dict-patches.json）
+eq('Decreased ammo from 36 to 34', '将弹药从36减少到34');
+eq('Increased rate of fire from 500 RPM to 520 RPM', '射速从 500 RPM 增加到 520 RPM');
+eq('Increased damage from 22 to 23', '伤害从 22 增加到 23');
+eq('Fixed an issue where switching from the Lockbolt to the M60 or Lewis Gun caused ADS times to be longer than intended', '修复了从 Lockbolt 切换到 M60 或 Lewis Gun 时 ADS 时间比预期更长的问题');
+eq('No patch has changed this item yet.', '暂无补丁改动过该物品。');
+
 console.log('\n%d 项通过，%d 项失败', pass, fail);
 process.exit(fail === 0 ? 0 : 1);

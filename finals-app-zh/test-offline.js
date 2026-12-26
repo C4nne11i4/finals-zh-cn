@@ -673,9 +673,18 @@ eq('Alice left.', 'Alice 离开了。');
 eq('New Weapon System', '新武器系统');
 
 // 环境数据-武器/道具/专精详情的「补丁」子页：补丁正文词表（dict-patches.json）
-eq('Decreased ammo from 36 to 34', '将弹药从36减少到34');
-eq('Increased rate of fire from 500 RPM to 520 RPM', '射速从 500 RPM 增加到 520 RPM');
-eq('Increased damage from 22 to 23', '伤害从 22 增加到 23');
+eq('Decreased ammo from 36 to 34', '弹药从 36 减少至 34');
+eq('Increased rate of fire from 500 RPM to 520 RPM', '射速从 500 RPM 提高至 520 RPM');
+eq('Increased damage from 22 to 23', '伤害从 22 提高至 23');
+// 补丁精翻回归：长句与术语一致性
+eq('Glitch trap now has a line-of-sight application. If an enemy player stands within range and in line-of-sight to the trap it will attach a tether to them. Tethered players have the Glitch effect applied to them, preventing them from using Specializations and Gadgets, and disrupting their HUD. Players will need to break the line of sight to the trap, destroy it, or get out of range of it, to remove the effect.',
+   '紊乱陷阱现在采用视线触发机制。若敌方玩家处于范围内且在陷阱视线内，陷阱会向其附着一条束缚链。被束缚的玩家会承受紊乱效果，无法使用专精和道具，且 HUD 会受到干扰。玩家需要挡住与陷阱之间的视线、摧毁陷阱或脱离其范围，才能解除效果');
+eq('Fixed an issue where players revived with the Defibrillator during Point Break phase transitions could respawn in the wrong area',
+   '修复了在金爆点阶段转换期间被除颤器复活的玩家可能重生在错误区域的问题');
+eq('Increased damage per pellet from 8 to 9, increasing a full shot’s damage from 104 to 117',
+   '每颗弹丸伤害从 8 提高至 9，使单次射击总伤害从 104 提高至 117');
+eq('Mesh Shield: Decreased Mesh Shield cooldown from 12s to 8s if the shield is damaged when closed',
+   '网格护盾：若护盾在关闭时已受损，网格护盾冷却时间从 12 秒缩短至 8 秒');
 eq('Fixed an issue where switching from the Lockbolt to the M60 or Lewis Gun caused ADS times to be longer than intended', '修复了从 Lockbolt 切换到 M60 或 Lewis Gun 时 ADS 时间比预期更长的问题');
 eq('No patch has changed this item yet.', '暂无补丁改动过该物品。');
 

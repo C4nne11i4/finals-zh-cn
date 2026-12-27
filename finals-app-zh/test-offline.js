@@ -687,6 +687,8 @@ eq('Mesh Shield: Decreased Mesh Shield cooldown from 12s to 8s if the shield is 
    '网格护盾：若护盾在关闭时已受损，网格护盾冷却时间从 12 秒缩短至 8 秒');
 eq('Fixed an issue where switching from the Lockbolt to the M60 or Lewis Gun caused ADS times to be longer than intended', '修复了从 Lockbolt 切换到 M60 或 Lewis Gun 时 ADS 时间比预期更长的问题');
 eq('No patch has changed this item yet.', '暂无补丁改动过该物品。');
+// v2.8.3：不响应 ping 探测的服务器显示估算延迟
+eq('Estimate. This server does not answer pings.', '估算值。此服务器不响应延迟探测。');
 
 console.log('\n%d 项通过，%d 项失败', pass, fail);
 process.exit(fail === 0 ? 0 : 1);

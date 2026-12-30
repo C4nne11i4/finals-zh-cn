@@ -314,6 +314,13 @@
     [/^of (\d+) personal slots$/, '共 $1 个个人名额'],
     [/^Show (\d+) more$/, '再显示 $1 项'],
 
+    // ---- 更新内容弹窗（What's new / 更新日志）----
+    // 版本行 "v2.8.1 - Native App Go BRRRRRRR" 里的标题走词典
+    [/^v(\d+(?:\.\d+)+) - ([\s\S]+)$/, function (ver, title) {
+      return 'v' + ver + ' - ' + (Object.prototype.hasOwnProperty.call(DICT, title) ? DICT[title] : title);
+    }],
+    [/^(\d+) of (\d+)$/, '$1 / $2'],
+
     // ---- 会话记录页 ----
     [/^(\d+) sessions?$/, '$1 次会话'],
     [/^(\d+) match(?:es)?$/, '$1 场对局'],
@@ -1548,6 +1555,81 @@
     return false;
   }
 
+  /* --------- 更新内容弹窗：含 **加粗** / [链接](url) 的条目需按 token 原地翻译 --------- */
+  // 日志条目被 Preact 渲染成「文本节点 + <strong>/<a> + 文本节点」的混合结构，
+  // 整句无法作为单个文本节点命中词典，故按与客户端相同的 Markdown 规则拆 token，
+  // 逐节点写入译文（保留 <strong>/<a> 节点本身，避免破坏 Preact 的节点引用）。
+  var MD_RE = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g;
+  function mdTokens(s) {
+    var out = [], last = 0, m;
+    MD_RE.lastIndex = 0;
+    while ((m = MD_RE.exec(s))) {
+      if (m.index > last) out.push({ kind: 't', text: s.slice(last, m.index) });
+      if (m[3] !== undefined) out.push({ kind: 'a', text: m[2], href: m[3] });
+      else out.push({ kind: 'b', text: m[1] });
+      last = m.index + m[0].length;
+    }
+    if (last < s.length) out.push({ kind: 't', text: s.slice(last) });
+    return out;
+  }
+  function tryChangelogRich(el) {
+    if (!el || el.nodeType !== 1 || !el.closest) return false;
+    if (!el.closest('.changelog-modal')) return false;
+    var nodes = [], plain = '', c, i;
+    for (c = el.firstChild; c; c = c.nextSibling) {
+      if (c.nodeType === 3) { nodes.push(c); plain += c.nodeValue; }
+      else if (c.nodeType === 1 && (c.tagName === 'STRONG' || c.tagName === 'A')) {
+        nodes.push(c); plain += c.textContent || '';
+      } else if (c.nodeType === 1 && c.tagName === 'UL') {
+        // 嵌套子列表由它自己的 li 处理
+      } else return false;
+    }
+    if (!nodes.length) return false;
+    var zh = null;
+    if (Object.prototype.hasOwnProperty.call(DICT, plain)) zh = DICT[plain];
+    else {
+      var norm = plain.replace(/\s+/g, ' ').trim();
+      if (norm !== plain && Object.prototype.hasOwnProperty.call(DICT, norm)) zh = DICT[norm];
+    }
+    if (typeof zh !== 'string' || !/\*\*|\[[^\]]+\]\(https?:/.test(zh)) return false;
+    var want = mdTokens(zh);
+    if (want.length !== nodes.length) return false;
+    for (i = 0; i < nodes.length; i++) {
+      var n = nodes[i], k = want[i].kind;
+      if (n.nodeType === 3) { if (k !== 't') return false; }
+      else if (n.tagName === 'STRONG') { if (k !== 'b') return false; }
+      else if (n.tagName === 'A') { if (k !== 'a') return false; }
+    }
+    for (i = 0; i < nodes.length; i++) {
+      var node = nodes[i], tok = want[i];
+      if (node.nodeType === 3) {
+        node.nodeValue = tok.text;
+        applied.set(node, tok.text);
+      } else {
+        var tn = node.firstChild;
+        if (!tn || tn.nodeType !== 3 || tn.nextSibling) return false;
+        tn.nodeValue = tok.text;
+        applied.set(tn, tok.text);
+      }
+    }
+    return true;
+  }
+  function applyChangelog(root) {
+    if (!root) return;
+    var modal = null;
+    if (root.nodeType === 1) {
+      if (root.classList && root.classList.contains('changelog-modal')) modal = root;
+      else if (root.closest) modal = root.closest('.changelog-modal');
+    } else if (root.nodeType === 3 && root.parentElement && root.parentElement.closest) {
+      modal = root.parentElement.closest('.changelog-modal');
+    }
+    if (!modal || !modal.querySelectorAll) return;
+    var els = modal.querySelectorAll('.changelog-body li, .changelog-body p');
+    for (var i = 0; i < els.length; i++) {
+      try { tryChangelogRich(els[i]); } catch (e) { /* 忽略单点失败 */ }
+    }
+  }
+
   function applyPhrases(root) {
     if (!root || !root.querySelectorAll) return;
     var els = root.querySelectorAll('p');
@@ -1576,10 +1658,24 @@
 
   function processNode(root) {
     if (!root) return;
-    if (root.nodeType === 3) { translateTextNode(root); return; }
+    if (root.nodeType === 3) {
+      if (root.parentElement && root.parentElement.closest) {
+        var cmod = root.parentElement.closest('.changelog-modal');
+        if (cmod) { processNode(cmod); return; }
+      }
+      translateTextNode(root);
+      return;
+    }
     if (root.nodeType !== 1) return;
+    if (root.closest) {
+      var cmod2 = root.closest('.changelog-modal');
+      if (cmod2 && cmod2 !== root) { processNode(cmod2); return; }
+    }
     if (isBlocked(root)) return;
 
+    // 更新内容弹窗的富文本条目优先按 Markdown token 处理，
+    // 否则内部文本节点先被逐个翻译会把整句打散
+    applyChangelog(root);
     // 整句替换先行：否则内部文本节点被逐个翻译后，整句就无法再匹配
     applyPhrases(root);
 

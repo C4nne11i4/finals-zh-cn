@@ -690,5 +690,25 @@ eq('No patch has changed this item yet.', '暂无补丁改动过该物品。');
 // v2.8.3：不响应 ping 探测的服务器显示估算延迟
 eq('Estimate. This server does not answer pings.', '估算值。此服务器不响应延迟探测。');
 
+// 更新内容窗口（What's new / 更新日志，dict-changelog.json）
+eq('v2.8.1 - Native App Go BRRRRRRR', 'v2.8.1 - 原生应用轰隆隆上线');
+eq('v2.8.0 - Account Management Go Brrrrrrrr', 'v2.8.0 - 账号管理火力全开');
+eq('v2.7.1 - Bug fixes galore!~', 'v2.7.1 - 大波问题修复！~');
+eq("What's new", '更新内容');
+eq('‹ Newer', '‹ 较新');
+eq('Older ›', '更早 ›');
+eq('1 of 4', '1 / 4');
+eq('Supporter benefits anyone?~', '支持者福利，谁想要？~');
+eq('Account settings', '账号设置');
+eq('Signing out', '正在退出登录');
+eq('The settings page has also been completely overhauled!', '设置页面也进行了全面改版！');
+eq('Relay Grid has been hidden from Map Stats since it no longer is possible to matchmake into it while queuing in any mode.',
+   'Relay Grid 已从地图统计中隐藏，因为现在无论排什么模式都无法再匹配到它了。');
+// 富文本条目（含 **加粗** / [链接](url)）：译文保留 Markdown 标记以对应 DOM 节点
+eq('Sort the maps by Win rate or Play rate. Win rate is the default and shows your best map first.',
+   '按**胜率**或**选取率**对地图排序。默认按胜率排序，会把你最擅长的地图排在最前面。');
+eq('The UI was blocked if you started a private lobby while my Ko-fi reminder was displayed. (You should support me fr)',
+   '如果在 Ko-fi 提醒显示期间创建私人房间，界面会被卡住。（说真的，你应该[支持我一下](https://ko-fi.com/tyr)）');
+
 console.log('\n%d 项通过，%d 项失败', pass, fail);
 process.exit(fail === 0 ? 0 : 1);

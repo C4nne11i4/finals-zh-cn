@@ -20,6 +20,7 @@ BASE = os.path.join(HERE, "base-dict.json")
 EXTRA = os.path.join(HERE, "dict-270.json")
 EXTRA280 = os.path.join(HERE, "dict-280.json")
 EXTRA_PATCH = os.path.join(HERE, "dict-patches.json")
+EXTRA_CHANGELOG = os.path.join(HERE, "dict-changelog.json")
 OUT = os.path.join(HERE, "dict.json")
 
 # ---------------------------------------------------------------------------
@@ -408,9 +409,9 @@ def load_base_dict():
 
 
 def load_extra_dict():
-    """读取 v2.7.0 / v2.8.0 新增界面词表（dict-270.json、dict-280.json，纯数据）"""
+    """读取 v2.7.0 / v2.8.x 新增界面词表与更新内容词表（dict-270.json、dict-280.json、dict-patches.json、dict-changelog.json，纯数据）"""
     out = {}
-    for path in (EXTRA, EXTRA280, EXTRA_PATCH):
+    for path in (EXTRA, EXTRA280, EXTRA_PATCH, EXTRA_CHANGELOG):
         if not os.path.exists(path):
             continue
         with open(path, encoding="utf-8") as f:

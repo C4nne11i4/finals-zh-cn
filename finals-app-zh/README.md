@@ -1,6 +1,6 @@
 # Finals.id Companion App 简体中文汉化
 
-把 finals.id 桌面客户端的界面汉化为简体中文，**不修改官方原件**，官方更新后一条命令即可重新生成。
+把 finals.id 桌面客户端的界面汉化为简体中文，**不修改官方原件**；守护进程会自动检测官方更新、重建汉化副本并切换到汉化版。
 
 - 官方客户端版本：v2.6.0（Tauri + Preact，WebView2 内核）
 - 词典规模：556 条精确词条 + 97 条动态模板规则
@@ -58,6 +58,14 @@ python install-autostart.py
 - 单实例锁（本地端口 9321），重复触发不会叠加进程
 
 装完之后：开机 → 客户端自启（其自身写入的 Run 项指向 `finals-companion.zhcn.exe`）→ 守护注入 → 打开即为中文，**不再需要每次运行 .cmd**。
+
+**官方更新自动适配**：守护进程每轮检查原件 `finals-companion.exe` 的内容哈希（不再只依赖 mtime/体积，官方小版本体积经常完全相同）。发现新版后：
+
+1. 2 秒内基于新版原件自动重建 `finals-companion.zhcn.exe`（内容级校验，与原件逐字节对齐才跳过）；
+2. 若此时运行的是原版客户端（官方更新后常见），自动关闭它并经资源管理器启动汉化副本（等价于双击，避免继承守护进程的代理等环境变量导致 WebView 白屏）；每个新版只自动切换一次；
+3. 官方若把开机自启项改回 `finals-companion.exe`，自动改回汉化副本。
+
+> 自动适配只解决「程序结构 / 注入」层面的更新；新版若**新增界面文案**，仍会先显示英文，需补充词表后热重载生效。不想自动切换（只重建副本）可在 `finals-app-zh` 下新建空文件 `no-autorestart.flag`。
 
 ### 一键启动（仍未自启时的手动兜底）
 
@@ -131,7 +139,7 @@ python verify.py        :: 运行时自检：遍历各标签页收集真实文�
 
 | 场景 | 操作 |
 | --- | --- |
-| 官方客户端升级 | 重跑 `python patch-app.py`（自动基于新版原件重建副本）；若升级把启动项改回 `finals-companion.exe`，需再跑一次 `start-zh.cmd` 或手动把自启项指回 `finals-companion.zhcn.exe` |
+| 官方客户端升级 | 无需操作：守护进程自动检测原件变化 → 重建汉化副本 → 自动把运行中的原版切换为汉化副本 → 纠正被改回的自启项。若想手动触发，仍可运行 `python patch-app.py`；不想自动切换可新建 `no-autorestart.flag` |
 | 想改译名 | 编辑 `build-dict.py` 中的 `APP_DICT` → 跑 `python build-dict.py` → 重启注入器 |
 | 想补动态格式 | 编辑 `engine-app.js` 的 `RULES`，用 `node test-offline.js` 验证 |
 | 新增未翻译文案 | 先跑 `python verify.py` 拿到清单，再按上一条补词条 |
@@ -164,8 +172,8 @@ python verify.py        :: 运行时自检：遍历各标签页收集真实文�
 | --- | --- |
 | `start-zh.cmd` | 一键启动（GBK 编码，中文提示不乱码） |
 | `install-autostart.py` | 注册/移除开机自启（HKCU Run），并可直接拉起守护 |
-| `patch-app.py` | 生成/还原汉化副本，等长补丁 |
-| `inject.py` | 注入器，守护模式常驻，含单实例锁与版本戳热更新 |
+| `patch-app.py` | 生成/还原汉化副本，等长补丁；按内容哈希判断是否需要重建 |
+| `inject.py` | 注入器，守护模式常驻，含单实例锁、版本戳热更新、官方更新自动适配与自动切换 |
 | `cdp.py` | 零依赖 CDP/WebSocket 客户端（仅标准库） |
 | `engine-app.js` | 页面内翻译引擎与动态模板规则 |
 | `dict.json` | 合并后的词典（生成物） |

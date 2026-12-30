@@ -709,6 +709,27 @@ eq('Sort the maps by Win rate or Play rate. Win rate is the default and shows yo
    '按**胜率**或**选取率**对地图排序。默认按胜率排序，会把你最擅长的地图排在最前面。');
 eq('The UI was blocked if you started a private lobby while my Ko-fi reminder was displayed. (You should support me fr)',
    '如果在 Ko-fi 提醒显示期间创建私人房间，界面会被卡住。（说真的，你应该[支持我一下](https://ko-fi.com/tyr)）');
+// v2.8.5：设置-外观「动效」卡片、会话详情「打开摘要」按钮、2.8.5 更新日志
+eq('Motion', '动效');
+eq('Reduced motion', '减少动效');
+eq('Animation speed', '动画速度');
+eq('Plays every animation this many times as fast.', '所有动画的播放速度将提升至所选倍数。');
+eq('Off plays all animations. On turns them off where possible. System follows Windows.',
+   '关闭时播放全部动画；开启时尽可能关闭动画；跟随系统时与 Windows 设置保持一致。');
+eq('Off plays all animations. On turns them off where possible. System follows your system settings.',
+   '关闭时播放全部动画；开启时尽可能关闭动画；跟随系统时与系统设置保持一致。');
+eq("Couldn't save the motion setting. It lasts until you close the app.",
+   '无法保存动效设置。当前设置在关闭应用前仍然有效。');
+eq('System', '跟随系统');
+eq('On', '开启');
+eq('Open summary', '打开摘要');
+eq("Couldn't open the summary. Restart the app and try again.", '无法打开摘要。请重启应用后重试。');
+eq('v2.8.5 - Motion Is Nice. I like motion, you like motion, everyone likes motion!!!!',
+   'v2.8.5 - 动效真不错。我喜欢动效，你喜欢动效，人人都爱动效！！！！');
+eq('Reduced motion is now Off for everyone by default, so if you dont like animations make sure to enable reduced motion in settings!',
+   '减少动效现在默认对所有人关闭，所以如果你不喜欢动画，记得在设置里开启减少动效！');
+eq('Open a past session and you will now find an Open summary button there. Yippeee! Old session sharing go brrrr.',
+   '打开过往会话，现在里面会有一个「打开摘要」按钮。好耶！旧会话分享也能用啦。');
 
 console.log('\n%d 项通过，%d 项失败', pass, fail);
 process.exit(fail === 0 ? 0 : 1);

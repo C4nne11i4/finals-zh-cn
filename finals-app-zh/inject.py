@@ -16,9 +16,11 @@ finals.id Companion App 汉化注入器
 """
 
 import hashlib
+import importlib.util
 import json
 import os
 import socket
+import subprocess
 import sys
 import time
 
@@ -38,6 +40,24 @@ _lock_sock = None
 # 守护模式参数
 BEAT = 300      # 心跳日志间隔（秒）
 POLL = 2.0      # 轮询间隔（秒）
+
+# 自动更新适配：原件变化时自动重建汉化副本，并自动把运行中的原版切换为汉化副本
+AUTO_UPDATE = True
+NO_RESTART_FLAG = os.path.join(HERE, "no-autorestart.flag")  # 建此文件可只重建不自动切换
+CREATE_NO_WINDOW = 0x08000000
+
+
+def load_patcher():
+    """以模块方式加载 patch-app.py（文件名含连字符，不能用普通 import）"""
+    try:
+        spec = importlib.util.spec_from_file_location(
+            "fz_patch_app", os.path.join(HERE, "patch-app.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    except Exception as e:
+        log("加载 patch-app.py 失败：%s" % e)
+        return None
 
 
 def acquire_lock():
@@ -132,6 +152,116 @@ def inject_round(source, rev, force=False):
     return done
 
 
+def tasklist_pids(image):
+    """返回指定映像名的进程 PID 列表（仅用系统自带 tasklist，不依赖 psutil）"""
+    try:
+        r = subprocess.run(
+            ["tasklist", "/FI", "IMAGENAME eq %s" % image, "/FO", "CSV", "/NH"],
+            capture_output=True, timeout=10, creationflags=CREATE_NO_WINDOW)
+        out = (r.stdout or b"").decode("mbcs", "ignore")
+        pids = []
+        for line in out.splitlines():
+            parts = [p.strip().strip('"') for p in line.split(",")]
+            if len(parts) >= 2 and parts[0].lower() == image.lower():
+                try:
+                    pids.append(int(parts[1]))
+                except ValueError:
+                    pass
+        return pids
+    except Exception:
+        return []
+
+
+def kill_pid(pid, timeout=8.0):
+    """先礼貌关闭（WM_CLOSE），超时仍未退出再强制结束"""
+    try:
+        subprocess.run(["taskkill", "/PID", str(pid)], capture_output=True,
+                       timeout=10, creationflags=CREATE_NO_WINDOW)
+    except Exception:
+        pass
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if pid not in tasklist_pids("finals-companion.exe"):
+            return True
+        time.sleep(0.5)
+    try:
+        subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True,
+                       timeout=10, creationflags=CREATE_NO_WINDOW)
+    except Exception:
+        pass
+    time.sleep(0.8)
+    return pid not in tasklist_pids("finals-companion.exe")
+
+
+def maybe_handover(patcher, src_hash, wait_port=False):
+    """若运行中的是原版客户端，则关闭它并切换到已重建的汉化副本（每个版本只自动切换一次）"""
+    if not AUTO_UPDATE or os.path.exists(NO_RESTART_FLAG):
+        return False
+    state = patcher.read_state()
+    if state.get("handover_hash") == src_hash:
+        return False
+    if cdp.list_pages(PORT):
+        return False  # 汉化副本已在运行
+    dst = os.path.join(patcher.APP_DIR, patcher.DST_NAME)
+    if not os.path.exists(dst):
+        return False
+    if tasklist_pids(patcher.DST_NAME):
+        return False  # 汉化副本正在启动
+    pids = tasklist_pids(patcher.SRC_NAME)
+    if not pids:
+        return False  # 原版未运行，无需切换；下次用户打开汉化副本即可
+
+    state["handover_hash"] = src_hash
+    state["handover_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    patcher.write_state(state)
+    log("检测到原版客户端在运行（PID %s），自动切换到汉化副本（%s）" % (
+        ",".join(str(p) for p in pids), src_hash[:8]))
+    for pid in pids:
+        kill_pid(pid)
+    time.sleep(1.5)
+    try:
+        # 经由资源管理器启动（等价于双击），避免守护进程继承代理等环境变量导致 WebView 白屏
+        subprocess.Popen(["explorer.exe", dst], close_fds=True)
+    except Exception:
+        try:
+            os.startfile(dst)
+        except Exception as e:
+            log("自动启动汉化副本失败：%s" % e)
+            return False
+    deadline = time.time() + (35 if wait_port else 8)
+    while time.time() < deadline:
+        if cdp.list_pages(PORT):
+            log("已自动切换到汉化副本，调试端口就绪")
+            print("switched to zhcn copy")
+            return True
+        time.sleep(0.8)
+    if wait_port:
+        log("自动切换后未检测到调试端口，请手动运行 start-zh.cmd")
+    return True
+
+
+def ensure_autostart_target(patcher):
+    """官方更新若把开机自启项改回原版，自动纠正为汉化副本"""
+    try:
+        import winreg
+        key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
+        value = "Finals.id Companion App"
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0,
+                            winreg.KEY_READ | winreg.KEY_SET_VALUE) as k:
+            try:
+                v, _ = winreg.QueryValueEx(k, value)
+            except OSError:
+                return
+            low = str(v).lower()
+            if "finals-companion.exe" in low and "finals-companion.zhcn.exe" not in low:
+                nv = str(v).replace("finals-companion.exe",
+                                    "finals-companion.zhcn.exe")
+                winreg.SetValueEx(k, value, 0, winreg.REG_SZ, nv)
+                log("已修正客户端开机自启指向汉化副本：%s" % nv)
+    except Exception:
+        pass
+
+
 def main():
     once = "--once" in sys.argv
     force = "--force" in sys.argv
@@ -156,10 +286,42 @@ def main():
 
     # 守护模式：端口出现即注入；客户端关闭不退出，等待下一次启动
     # 源文件变更（改了引擎或词典）时自动热重载，不必重启守护进程
+    patcher = load_patcher() if AUTO_UPDATE else None
+    last_src_key = None
+    last_tried_key = None
+    last_patch_try = 0.0
+    last_handover_try = 0.0
+    last_autostart_check = 0.0
+    if patcher:
+        ensure_autostart_target(patcher)
+        last_autostart_check = time.time()
+        log("自动更新适配已启用：监视 %s" % patcher.SRC_NAME)
     was_up = None
     last_beat = time.time()
     first = True
     while True:
+        now = time.time()
+        # —— 自动适配官方更新：原件变化 → 重建汉化副本 → 若原版在运行则切到汉化副本 ——
+        if patcher:
+            try:
+                st = os.stat(os.path.join(patcher.APP_DIR, patcher.SRC_NAME))
+                key = (st.st_mtime_ns, st.st_size)
+            except OSError:
+                st, key = None, None
+            if st is not None and key != last_src_key and now - st.st_mtime >= 1.5:
+                if key != last_tried_key or now - last_patch_try >= 10.0:
+                    last_tried_key, last_patch_try = key, now
+                    res = patcher.ensure_patched()
+                    if res.get("ok"):
+                        last_src_key = key
+                        if res.get("changed"):
+                            log("检测到客户端更新：原件 v%s（%s），已自动重建汉化副本（偏移 %s）" % (
+                                res.get("version") or "未知",
+                                (res.get("src_hash") or "")[:8], res.get("offset")))
+                            print("auto-rebuilt zhcn %s" % (res.get("version") or ""))
+                    elif res.get("reason") != "locked":
+                        log("自动重建汉化副本失败：%s" % res.get("reason"))
+
         latest, lrev = build_source()
         if latest != source:
             source, rev = latest, lrev
@@ -171,10 +333,24 @@ def main():
             if was_up is not False:
                 log("客户端未运行（或未打补丁），等待中")
                 was_up = False
-        else:
+            # 原版正在运行（例如官方自动更新后重启）时，自动切换到汉化副本
+            if patcher and time.time() - last_handover_try >= 5.0:
+                last_handover_try = time.time()
+                src_hash = patcher.read_state().get("src_hash")
+                if src_hash:
+                    try:
+                        maybe_handover(patcher, src_hash, wait_port=True)
+                    except Exception as e:
+                        log("自动切换失败：%s" % e)
+            n = inject_round(source, rev, False)
+        if n >= 0:
             was_up = True
             if n:
                 print("injected %d" % n)
+
+        if time.time() - last_autostart_check >= 120.0 and patcher:
+            last_autostart_check = time.time()
+            ensure_autostart_target(patcher)
 
         if time.time() - last_beat >= BEAT:
             last_beat = time.time()
